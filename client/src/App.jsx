@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router';
 import { Layout } from './components/Layout.jsx';
 import { DashboardPage } from './pages/dashboard/DashboardPage.jsx';
+import { DeploymentsPage } from './pages/deployments/DeploymentsPage.jsx';
 import { HomePage } from './pages/HomePage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
 import { ProjectLayout } from './pages/projects/ProjectLayout.jsx';
@@ -16,6 +17,7 @@ export function App() {
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:projectId" element={<ProjectLayout />}>
           <Route index element={<DashboardPage />} />
+          <Route path="deployments" element={<DeploymentsPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
