@@ -1,0 +1,40 @@
+import { z } from 'zod';
+
+// Every setting the server reads from the environment, validated once at boot.
+// A missing or malformed value stops the process with a readable list of problems,
+// instead of failing later with a confusing error deep inside a request.
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().positive().default(4000),
+    MONGODB_URI: z
+      .string({ error: 'MONGODB_URI is required' })
+      .regex(/^mongodb(\+srv)?:\/\//, 'MONGODB_URI must start with mongodb:// or mongodb+srv://'),
+    JWT_SECRET: z
+      .string({ error: 'JWT_SECRET is required' })
+      .min(32, 'JWT_SECRET must be at least 32 characters'),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
+    // Commit SHA of the running build. Render sets RENDER_GIT_COMMIT automatically;
+    // Docker builds can pass GIT_COMMIT. Exposed by /healthz so CI can confirm a deploy.
+    GIT_COMMIT: z.string().optional(),
+    RENDER_GIT_COMMIT: z.string().optional(),
+  })
+  .transform(({ GIT_COMMIT, RENDER_GIT_COMMIT, ...rest }) => ({
+    ...rest,
+    COMMIT: GIT_COMMIT ?? RENDER_GIT_COMMIT ?? 'local',
+  }));
+
+export function loadEnv(source = process.env) {
+  const result = envSchema.safeParse(source);
+  if (!result.success) {
+    const problems = result.error.issues
+      .map((issue) => `  - ${issue.path.join('.') || 'env'}: ${issue.message}`)
+      .join('\n');
+    throw new Error(`Invalid environment configuration:\n${problems}`);
+  }
+  return Object.freeze(result.data);
+}
+
+export const env = loadEnv();
