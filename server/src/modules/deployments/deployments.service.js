@@ -1,18 +1,7 @@
 import { AppError } from '../../lib/AppError.js';
+import { Incident } from '../incidents/incident.model.js';
+import { assertKnownEnvironment } from '../projects/environments.js';
 import { Deployment } from './deployment.model.js';
-
-// The environment list lives on the project, so this check cannot be done by the Zod schema.
-function assertKnownEnvironment(project, environment) {
-  if (!project.environments.includes(environment)) {
-    throw AppError.badRequest('Invalid request', [
-      {
-        location: 'body',
-        path: 'environment',
-        message: `Unknown environment. This project has: ${project.environments.join(', ')}`,
-      },
-    ]);
-  }
-}
 
 function newDeployment(project, input, source) {
   return {
@@ -93,6 +82,11 @@ export async function updateDeployment(deployment, changes) {
   return deployment.save();
 }
 
+// Incidents blamed on this deployment stay, but lose the link instead of pointing at nothing.
 export async function deleteDeployment(deployment) {
+  await Incident.updateMany(
+    { causedByDeploymentId: deployment._id },
+    { $set: { causedByDeploymentId: null } },
+  );
   await deployment.deleteOne();
 }

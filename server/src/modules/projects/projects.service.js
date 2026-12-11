@@ -2,6 +2,7 @@ import { AppError } from '../../lib/AppError.js';
 import { slugify } from '../../lib/slugify.js';
 import { ApiKey } from '../apiKeys/apiKey.model.js';
 import { Deployment } from '../deployments/deployment.model.js';
+import { Incident } from '../incidents/incident.model.js';
 import { Project } from './project.model.js';
 
 function slugTaken() {
@@ -46,6 +47,7 @@ export async function updateProject(project, changes) {
 // the user can delete it again; we never leave records pointing at a project that is gone.
 // (No transaction: it needs a replica set, which the local and test databases are not.)
 export async function deleteProject(project) {
+  await Incident.deleteMany({ projectId: project._id });
   await Deployment.deleteMany({ projectId: project._id });
   await ApiKey.deleteMany({ projectId: project._id });
   await project.deleteOne();
