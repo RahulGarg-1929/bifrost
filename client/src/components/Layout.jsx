@@ -28,13 +28,7 @@ export function Layout() {
     );
   }
 
-  return (
-    <AuthenticatedLayout
-      location={location}
-      logout={logout}
-      onLogout={handleLogout}
-    />
-  );
+  return <AuthenticatedLayout location={location} logout={logout} onLogout={handleLogout} />;
 }
 
 function AuthenticatedLayout({ location, logout, onLogout }) {
@@ -74,12 +68,7 @@ function AuthenticatedLayout({ location, logout, onLogout }) {
           </Link>
           <div className="flex items-center gap-3">
             <span className="text-sm text-slate-600">{me.data.name}</span>
-            <Button
-              size="sm"
-              variant="secondary"
-              isLoading={logout.isPending}
-              onClick={onLogout}
-            >
+            <Button size="sm" variant="secondary" isLoading={logout.isPending} onClick={onLogout}>
               Log out
             </Button>
           </div>

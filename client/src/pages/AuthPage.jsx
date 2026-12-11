@@ -17,9 +17,7 @@ export function LoginPage() {
         onSuccess: () => {
           const from = location.state?.from;
           navigate(
-            from
-              ? { pathname: from.pathname, search: from.search, hash: from.hash }
-              : '/projects',
+            from ? { pathname: from.pathname, search: from.search, hash: from.hash } : '/projects',
             { replace: true },
           );
         },
@@ -132,7 +130,10 @@ function AuthForm({ title, submitLabel, pending, error, onSubmit, footer, childr
       <Card>
         <form className="space-y-4" onSubmit={onSubmit}>
           {error && Object.keys(errors).length === 0 && (
-            <Alert tone="error" title={title === 'Log in' ? 'Could not log in' : 'Could not sign up'}>
+            <Alert
+              tone="error"
+              title={title === 'Log in' ? 'Could not log in' : 'Could not sign up'}
+            >
               {error.message}
             </Alert>
           )}

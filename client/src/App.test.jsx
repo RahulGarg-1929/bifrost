@@ -107,7 +107,9 @@ describe('App', () => {
             error: {
               code: 'VALIDATION_ERROR',
               message: 'Invalid input',
-              details: [{ location: 'body', path: 'email', message: 'Enter a valid email address' }],
+              details: [
+                { location: 'body', path: 'email', message: 'Enter a valid email address' },
+              ],
             },
           },
           { status: 400 },
@@ -130,7 +132,10 @@ describe('App', () => {
   it('returns to the originally requested page after login', async () => {
     server.use(
       http.get('*/api/v1/auth/me', () =>
-        HttpResponse.json({ error: { code: 'UNAUTHENTICATED', message: 'Sign in' } }, { status: 401 }),
+        HttpResponse.json(
+          { error: { code: 'UNAUTHENTICATED', message: 'Sign in' } },
+          { status: 401 },
+        ),
       ),
       http.post('*/api/v1/auth/login', () =>
         HttpResponse.json({
@@ -177,7 +182,12 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
     await waitFor(() =>
-      expect(queryClient.getQueryCache().getAll().map((query) => query.queryKey)).toEqual([]),
+      expect(
+        queryClient
+          .getQueryCache()
+          .getAll()
+          .map((query) => query.queryKey),
+      ).toEqual([]),
     );
   });
 });
