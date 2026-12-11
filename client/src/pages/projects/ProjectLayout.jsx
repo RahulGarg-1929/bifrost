@@ -4,7 +4,10 @@ import { Alert, Spinner } from '../../components/ui/index.js';
 import { cx } from '../../components/ui/cx.js';
 
 // The tabs of a project. Each page reads the loaded project with useOutletContext().
-const TABS = [{ to: '', label: 'Dashboard', end: true }];
+const TABS = [
+  { to: '', label: 'Dashboard', end: true },
+  { to: 'deployments', label: 'Deployments' },
+];
 
 export function ProjectLayout() {
   const { projectId } = useParams();

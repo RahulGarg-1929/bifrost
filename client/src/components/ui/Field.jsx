@@ -82,3 +82,31 @@ export function SelectField({ label, hint, error, className, options, ...props }
     </Field>
   );
 }
+
+/** A checkbox with its label on the right, and an optional hint underneath. */
+export function CheckboxField({ label, hint, className, ...props }) {
+  const id = useId();
+  const hintId = hint ? `${id}-hint` : undefined;
+
+  return (
+    <div className={cx('flex gap-3', className)}>
+      <input
+        id={id}
+        type="checkbox"
+        aria-describedby={hintId}
+        className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-indigo-600"
+        {...props}
+      />
+      <div>
+        <label htmlFor={id} className="text-sm font-medium text-slate-700">
+          {label}
+        </label>
+        {hint && (
+          <p id={hintId} className="text-xs text-slate-500">
+            {hint}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
