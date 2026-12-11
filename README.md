@@ -27,6 +27,8 @@ docker compose up --build
 ```
 
 Open <http://localhost:4000>. This starts MongoDB 8.0 and the production build of the app.
+To fill it with demo data, run `docker compose exec app node server/src/scripts/seed.js` and log
+in with the demo account below.
 
 ### Local development
 
@@ -42,6 +44,20 @@ npm run dev                   # API on :4000, React on :5173
 Open <http://localhost:5173>. Vite forwards `/api` calls to Express, so the browser sees a single
 origin, exactly like production.
 
+### Demo account
+
+`npm run seed` creates (or rebuilds) a demo account with 180 days of generated history:
+
+| Email              | Password       |
+| ------------------ | -------------- |
+| `demo@bifrost.dev` | `bifrost-demo` |
+
+It has two projects with different stories. **Checkout API** is a team that has got much better:
+more frequent deploys, shorter lead times, fewer failures and faster recovery. **Storefront Web**
+is steady but slipping a little, and has an incident open right now. The data comes from a seeded
+random generator, so it looks the same on every run. Seeding only ever deletes projects owned by
+the demo account, so it is safe to run against a shared database.
+
 ### Scripts
 
 | Command                | What it does                                      |
@@ -52,6 +68,7 @@ origin, exactly like production.
 | `npm run format:check` | Prettier check (CI runs this)                     |
 | `npm run build`        | Production build of the client into `client/dist` |
 | `npm start`            | Production server (serves the API and the client) |
+| `npm run seed`         | Create or rebuild the demo account and its data   |
 
 ## Tech stack
 

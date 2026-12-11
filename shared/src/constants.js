@@ -14,6 +14,14 @@ export const INCIDENT_STATUSES = Object.freeze(['open', 'resolved']);
 // Metric windows offered on the dashboard, in days.
 export const METRIC_WINDOWS = Object.freeze([30, 90]);
 
+// The public demo account that the seed script creates. Its data is generated and is
+// rebuilt on every seed, so sharing the password is fine; it is printed in the README.
+export const DEMO_ACCOUNT = Object.freeze({
+  name: 'Demo User',
+  email: 'demo@bifrost.dev',
+  password: 'bifrost-demo',
+});
+
 // Machine-readable error codes. The API puts one in every error response,
 // and the client switches on it instead of parsing messages.
 export const ERROR_CODES = Object.freeze({
