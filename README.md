@@ -7,8 +7,9 @@ how often you break things, compared with the previous period.
 
 [![CI](https://github.com/RahulGarg-1929/bifrost/actions/workflows/ci.yml/badge.svg)](https://github.com/RahulGarg-1929/bifrost/actions/workflows/ci.yml)
 
-> **Status:** in active development (12 to 14 Dec 2026). The foundation (tooling, server core,
-> client shell, Docker and CI) is in place; features are being added. Live demo link coming.
+> **Status:** in active development (12 to 14 Dec 2026). The backend is complete: accounts,
+> projects and API keys, CI deployment reports, incidents, the five DORA metrics and a demo
+> account, all covered by tests. The dashboard UI is being built now. Live demo link coming.
 
 ## The problem
 
