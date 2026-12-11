@@ -1,6 +1,7 @@
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 import { useState } from 'react';
 import { useLogout, useMe } from '../api/auth.js';
+import { ApiStatus } from './ApiStatus.jsx';
 import { isUnauthenticated } from '../api/errors.js';
 import { Alert, Button, Spinner } from './ui/index.js';
 
@@ -60,9 +61,9 @@ function AuthenticatedLayout({ location, logout, onLogout }) {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b bg-white">
+      <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-          <Link to="/" className="flex items-center gap-2 font-semibold">
+          <Link to="/projects" className="flex items-center gap-2 font-semibold">
             <img src="/favicon.svg" alt="" className="h-6 w-6" />
             Bifrost
           </Link>
@@ -82,6 +83,9 @@ function AuthenticatedLayout({ location, logout, onLogout }) {
         )}
         <Outlet />
       </main>
+      <footer className="mx-auto max-w-6xl px-4 pb-8">
+        <ApiStatus />
+      </footer>
     </div>
   );
 }
