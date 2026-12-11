@@ -1,17 +1,96 @@
-import { Link, Outlet } from 'react-router';
+import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
+import { useState } from 'react';
+import { useLogout, useMe } from '../api/auth.js';
+import { isUnauthenticated } from '../api/errors.js';
+import { Alert, Button, Spinner } from './ui/index.js';
 
 export function Layout() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const logout = useLogout();
+
+  function handleLogout() {
+    setIsLoggingOut(true);
+    logout.mutate(undefined, {
+      onSuccess: () => navigate('/login', { replace: true }),
+      onError: () => setIsLoggingOut(false),
+    });
+  }
+
+  if (isLoggingOut) {
+    return (
+      <main className="mx-auto max-w-6xl px-4 py-8">
+        <p role="status" className="flex items-center gap-2 text-sm text-slate-600">
+          <Spinner /> Logging out...
+        </p>
+      </main>
+    );
+  }
+
+  return (
+    <AuthenticatedLayout
+      location={location}
+      logout={logout}
+      onLogout={handleLogout}
+    />
+  );
+}
+
+function AuthenticatedLayout({ location, logout, onLogout }) {
+  const me = useMe();
+
+  if (me.isPending) {
+    return (
+      <main className="mx-auto max-w-6xl px-4 py-8">
+        <p role="status" className="flex items-center gap-2 text-sm text-slate-600">
+          <Spinner /> Checking your session...
+        </p>
+      </main>
+    );
+  }
+
+  if (isUnauthenticated(me.error)) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (me.error) {
+    return (
+      <main className="mx-auto max-w-6xl px-4 py-8">
+        <Alert tone="error" title="Could not check your session">
+          {me.error.message}
+        </Alert>
+      </main>
+    );
+  }
+
   return (
     <div className="min-h-screen">
       <header className="border-b bg-white">
-        <div className="mx-auto flex h-14 max-w-6xl items-center px-4">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
           <Link to="/" className="flex items-center gap-2 font-semibold">
             <img src="/favicon.svg" alt="" className="h-6 w-6" />
             Bifrost
           </Link>
+          <div className="flex items-center gap-3">
+            <span className="text-sm text-slate-600">{me.data.name}</span>
+            <Button
+              size="sm"
+              variant="secondary"
+              isLoading={logout.isPending}
+              onClick={onLogout}
+            >
+              Log out
+            </Button>
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8">
+        {logout.error && (
+          <Alert tone="error" title="Could not log out" className="mb-4">
+            {logout.error.message}
+          </Alert>
+        )}
         <Outlet />
       </main>
     </div>
