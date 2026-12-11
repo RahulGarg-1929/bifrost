@@ -76,8 +76,6 @@ describe('POST /api/v1/ingest/deployments', () => {
   });
 
   it('stores exactly one deployment when the same report arrives many times at once', async () => {
-    await Deployment.init(); // make sure the unique index exists before the race
-
     const responses = await Promise.all(Array.from({ length: 8 }, () => ingest(report())));
 
     expect(responses.map((r) => r.status).sort()).toEqual([200, 200, 200, 200, 200, 200, 200, 201]);

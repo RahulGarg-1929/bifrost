@@ -12,6 +12,14 @@ export async function connectDatabase(uri, options = {}) {
   logger.info({ db: mongoose.connection.name }, 'MongoDB connected');
 }
 
+// Mongoose builds indexes in the background after connecting, so for a short while on a new
+// database they do not exist yet. Unique indexes are what make sign-ups and CI retries safe
+// (one account per email, one deployment per externalId), so we wait for every model's indexes
+// before serving any traffic. If an index cannot be built, the server refuses to start.
+export async function ensureIndexes() {
+  await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
+}
+
 export async function disconnectDatabase() {
   await mongoose.disconnect();
   logger.info('MongoDB disconnected');
