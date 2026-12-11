@@ -44,6 +44,7 @@ export default defineConfig([
   {
     files: ['client/*.config.js', 'client/src/test/**', 'client/src/**/*.test.{js,jsx}'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
+    rules: { 'react-refresh/only-export-components': 'off' },
   },
 
   // Turn off style rules that Prettier owns. Keep this last.
