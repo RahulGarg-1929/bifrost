@@ -210,6 +210,29 @@ incident is `open` until it has a `resolvedAt`, so the two can never disagree. T
 values merged with the change. A deployment can only be linked from its own project; deleting it
 keeps the incident and clears the link.
 
+### DORA metrics
+
+| Method | Path                                  | Query                          | Success                 |
+| ------ | ------------------------------------- | ------------------------------ | ----------------------- |
+| GET    | `/api/v1/projects/:projectId/metrics` | `?days=30\|90&environment=...` | 200 `{ data: metrics }` |
+
+Metrics are per project and per environment, because [DORA](https://dora.dev/guides/dora-metrics/)
+measures one application at a time. `environment` defaults to `production` (or the project's last
+environment if it has no `production`). The window is `days` whole UTC days ending tonight, and
+the response also has the same metrics for the `days` before that, so the dashboard can show the
+trend. `series` has one `{ date, deployments, failed }` entry per day for the chart.
+
+| Metric                          | How Bifrost measures it                                                                                                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deployment frequency            | Deployments in the window, and per week.                                                                                                                                  |
+| Change lead time                | Median of commit to deploy, for successful deployments that sent `committedAt`.                                                                                           |
+| Change fail rate                | Failed deployments / all deployments. A deployment failed if its status is `failed` or `rolled_back`, or an incident blames it.                                           |
+| Failed deployment recovery time | Median time to recover. With incidents: first incident start to last resolution. Without: until the next healthy deployment. Unrecovered failures are counted, not timed. |
+| Deployment rework rate          | Hotfix (unplanned) deployments / all deployments.                                                                                                                         |
+
+Medians, not averages, so one very slow change does not hide what is typical. A metric with
+nothing to measure is `null`, not `0`: "no data" and "zero" mean different things.
+
 ### Reporting deployments from CI
 
 | Method | Path                         | Auth                            | Success                                                              |
@@ -296,7 +319,18 @@ mock the API at the network level with MSW. Details, manual checks and the bug l
 
 ## Known limitations
 
-To be completed as features land.
+- **One owner per project.** There are no teams or shared projects yet; each project belongs to
+  the user who created it.
+- **No password reset or email verification.** Both need an email provider, which is out of scope.
+- **Rate limits are kept in memory.** Correct for one instance; several instances would need a
+  shared store such as Redis.
+- **Deletes are not transactional.** Transactions need a replica set. Deletes remove children
+  first, so a delete that stops half way leaves the parent in place and can simply be retried.
+- **Metrics are computed in the app, not in MongoDB.** Fine for hundreds of deployments per
+  project; at much larger volumes the counting would move into an aggregation pipeline.
+- **Days are UTC days.** The daily chart buckets by UTC date, not the viewer's time zone.
+- **A CI retry never updates a deployment.** Resending an `externalId` returns the first record
+  unchanged; corrections (for example marking a rollback) are made from the UI.
 
 ## AI-assisted development
 

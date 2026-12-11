@@ -1,0 +1,130 @@
+import request from 'supertest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../src/app.js';
+import { signedInAgent } from './helpers/auth.js';
+import { projectWithKey } from './helpers/project.js';
+
+const app = createApp();
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
+const ago = (ms) => new Date(Date.now() - ms).toISOString();
+
+let agent;
+let project;
+let auth;
+let base;
+let counter = 0;
+
+beforeEach(async () => {
+  ({ agent } = await signedInAgent(app));
+  ({ project, auth } = await projectWithKey(agent));
+  base = `/api/v1/projects/${project.id}`;
+});
+
+async function report(fields) {
+  const res = await request(app)
+    .post('/api/v1/ingest/deployments')
+    .set('Authorization', auth)
+    .send({
+      externalId: `run-${++counter}`,
+      environment: 'production',
+      status: 'success',
+      ...fields,
+    })
+    .expect(201);
+  return res.body.data;
+}
+
+describe('GET /projects/:projectId/metrics', () => {
+  it('computes the five DORA metrics for production over the last 30 days', async () => {
+    // Day -10: a 2-hour change, delivered.
+    await report({ deployedAt: ago(10 * DAY_MS), committedAt: ago(10 * DAY_MS + 2 * HOUR_MS) });
+    // Day -5: a 4-hour change that caused an incident lasting 30 minutes...
+    const bad = await report({
+      deployedAt: ago(5 * DAY_MS),
+      committedAt: ago(5 * DAY_MS + 4 * HOUR_MS),
+    });
+    await agent
+      .post(`${base}/incidents`)
+      .send({
+        title: 'Checkout errors',
+        severity: 'sev2',
+        environment: 'production',
+        causedByDeploymentId: bad.id,
+        startedAt: ago(5 * DAY_MS - 10 * 60 * 1000),
+        resolvedAt: ago(5 * DAY_MS - 40 * 60 * 1000),
+      })
+      .expect(201);
+    // ...and an unplanned hotfix an hour later.
+    await report({ deployedAt: ago(5 * DAY_MS - HOUR_MS), isHotfix: true });
+    // Day -1: a deploy that failed outright and has not been fixed yet.
+    await report({ deployedAt: ago(DAY_MS), status: 'failed' });
+    // Noise that must be ignored: staging, and production 40 days ago.
+    await report({ deployedAt: ago(2 * DAY_MS), environment: 'staging', status: 'failed' });
+    await report({ deployedAt: ago(40 * DAY_MS) });
+
+    const res = await agent.get(`${base}/metrics`).expect(200);
+    const { data } = res.body;
+
+    expect(data.environment).toBe('production');
+    expect(data.days).toBe(30);
+    expect(data.metrics).toEqual({
+      deploymentFrequency: { total: 4, perWeek: 0.93 },
+      changeLeadTime: { medianSeconds: 3 * 60 * 60, sampleSize: 2 },
+      changeFailRate: { rate: 0.5, failed: 2, total: 4 },
+      failedDeploymentRecoveryTime: { medianSeconds: 30 * 60, recovered: 1, unresolved: 1 },
+      deploymentReworkRate: { rate: 0.25, rework: 1, total: 4 },
+    });
+    expect(data.previous.deploymentFrequency.total).toBe(1);
+    expect(data.series).toHaveLength(30);
+    expect(data.series.reduce((sum, day) => sum + day.deployments, 0)).toBe(4);
+  });
+
+  it('returns nulls rather than zeros when there is no data', async () => {
+    const res = await agent.get(`${base}/metrics`).expect(200);
+    expect(res.body.data.metrics.changeFailRate.rate).toBeNull();
+    expect(res.body.data.metrics.changeLeadTime.medianSeconds).toBeNull();
+    expect(res.body.data.metrics.deploymentFrequency.total).toBe(0);
+  });
+
+  it('supports a 90-day window and another environment', async () => {
+    await report({ deployedAt: ago(60 * DAY_MS), environment: 'staging' });
+
+    const res = await agent.get(`${base}/metrics?days=90&environment=staging`).expect(200);
+    expect(res.body.data).toMatchObject({ days: 90, environment: 'staging' });
+    expect(res.body.data.metrics.deploymentFrequency.total).toBe(1);
+    expect(res.body.data.series).toHaveLength(90);
+  });
+
+  it('uses whole UTC days that end tonight', async () => {
+    const res = await agent.get(`${base}/metrics`).expect(200);
+    const { window, previousWindow } = res.body.data;
+
+    expect(window.to).toMatch(/T00:00:00\.000Z$/);
+    expect(new Date(window.to) - new Date(window.from)).toBe(30 * DAY_MS);
+    expect(previousWindow.to).toBe(window.from);
+  });
+
+  it('defaults to the last environment when the project has no production', async () => {
+    const other = await agent
+      .post('/api/v1/projects')
+      .send({ name: 'Internal tool', environments: ['dev', 'live'] })
+      .expect(201);
+
+    const res = await agent.get(`/api/v1/projects/${other.body.data.id}/metrics`).expect(200);
+    expect(res.body.data.environment).toBe('live');
+  });
+
+  it('rejects windows the dashboard does not offer and unknown environments', async () => {
+    const days = await agent.get(`${base}/metrics?days=7`).expect(400);
+    expect(days.body.error.details[0]).toMatchObject({ location: 'query', path: 'days' });
+
+    const env = await agent.get(`${base}/metrics?environment=qa`).expect(400);
+    expect(env.body.error.details[0]).toMatchObject({ location: 'query', path: 'environment' });
+  });
+
+  it('is not available on another user’s project', async () => {
+    const { agent: other } = await signedInAgent(app);
+    await other.get(`${base}/metrics`).expect(404);
+  });
+});
