@@ -1,0 +1,30 @@
+import { createProjectSchema, projectParamsSchema, updateProjectSchema } from '@bifrost/shared';
+import { Router } from 'express';
+import { requireUser } from '../../middleware/requireUser.js';
+import { validate } from '../../middleware/validate.js';
+import { apiKeysRouter } from '../apiKeys/apiKeys.routes.js';
+import { create, list, remove, show, update } from './projects.controller.js';
+import { loadProject } from './loadProject.js';
+
+export const projectsRouter = Router();
+
+// Every project route needs a signed-in user.
+projectsRouter.use(requireUser);
+
+projectsRouter.get('/', list);
+projectsRouter.post('/', validate({ body: createProjectSchema }), create);
+
+// Routes for one project. mergeParams lets this router (and the ones nested inside it)
+// see :projectId from the parent path.
+const projectRouter = Router({ mergeParams: true });
+projectRouter.get('/', show);
+projectRouter.patch('/', validate({ body: updateProjectSchema }), update);
+projectRouter.delete('/', remove);
+projectRouter.use('/api-keys', apiKeysRouter);
+
+projectsRouter.use(
+  '/:projectId',
+  validate({ params: projectParamsSchema }),
+  loadProject,
+  projectRouter,
+);

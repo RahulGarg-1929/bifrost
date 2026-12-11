@@ -34,7 +34,12 @@ export function validate(schemas) {
       throw AppError.badRequest('Invalid request', details);
     }
 
-    req.valid = { ...req.valid, ...valid };
+    // Merge per part instead of replacing it: a nested router validates its own params
+    // (:keyId) and must not drop the ones a parent router already checked (:projectId).
+    req.valid ??= {};
+    for (const [part, data] of Object.entries(valid)) {
+      req.valid[part] = { ...req.valid[part], ...data };
+    }
     next();
   };
 }
