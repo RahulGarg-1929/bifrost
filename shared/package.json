@@ -1,0 +1,10 @@
+{
+  "name": "@bifrost/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zod schemas and constants shared by the server and the client.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js"
+  }
+}
