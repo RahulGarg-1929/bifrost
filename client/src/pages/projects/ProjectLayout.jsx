@@ -8,6 +8,7 @@ const TABS = [
   { to: '', label: 'Dashboard', end: true },
   { to: 'deployments', label: 'Deployments' },
   { to: 'incidents', label: 'Incidents' },
+  { to: 'settings', label: 'Settings' },
 ];
 
 export function ProjectLayout() {
