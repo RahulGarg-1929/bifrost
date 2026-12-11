@@ -37,8 +37,10 @@ export function CreateProjectForm({ onCancel }) {
       return;
     }
     setClientErrors({});
+    // A new project has no data yet, so start on its settings, where the pipeline is connected.
     createProject.mutate(parsed.data, {
-      onSuccess: (project) => navigate(`/projects/${project.id}`),
+      onSuccess: (project) =>
+        navigate(`/projects/${project.id}/settings`, { state: { created: true } }),
     });
   }
 

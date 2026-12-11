@@ -60,3 +60,17 @@ export function useDeleteProject(projectId) {
     },
   });
 }
+
+/**
+ * Returns a function that refreshes everything stored under a project (deployments,
+ * incidents, metrics, keys) but not the project itself. Mutations call it on success.
+ */
+export function useRefreshProjectData(projectId) {
+  const queryClient = useQueryClient();
+  const prefix = projectKeys.detail(projectId);
+  return () =>
+    queryClient.invalidateQueries({
+      predicate: ({ queryKey }) =>
+        queryKey.length > prefix.length && prefix.every((part, i) => queryKey[i] === part),
+    });
+}
