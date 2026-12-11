@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { requireUser } from '../../middleware/requireUser.js';
 import { validate } from '../../middleware/validate.js';
 import { apiKeysRouter } from '../apiKeys/apiKeys.routes.js';
+import { deploymentsRouter } from '../deployments/deployments.routes.js';
 import { create, list, remove, show, update } from './projects.controller.js';
 import { loadProject } from './loadProject.js';
 
@@ -21,6 +22,7 @@ projectRouter.get('/', show);
 projectRouter.patch('/', validate({ body: updateProjectSchema }), update);
 projectRouter.delete('/', remove);
 projectRouter.use('/api-keys', apiKeysRouter);
+projectRouter.use('/deployments', deploymentsRouter);
 
 projectsRouter.use(
   '/:projectId',

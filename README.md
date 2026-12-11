@@ -172,6 +172,66 @@ database only keeps its SHA-256 hash and a short prefix to recognise it by.
 An API key is `{ id, name, prefix, lastUsedAt, revokedAt, createdAt }`. Revoking keeps the
 record and is safe to repeat. A revoked key, or a key whose project was deleted, gets 401.
 
+### Deployments
+
+A deployment is one release of a project to one of its environments. CI reports them with an
+API key (below); people can also record, correct or delete them from the UI.
+
+| Method | Path                                          | Body or query                                | Success                            |
+| ------ | --------------------------------------------- | -------------------------------------------- | ---------------------------------- |
+| GET    | `/api/v1/projects/:projectId/deployments`     | `?page&limit&environment&status&from&to`     | 200 `{ data: [deployment], meta }` |
+| POST   | `/api/v1/projects/:projectId/deployments`     | same fields as ingest, `externalId` optional | 201 `{ data: deployment }`         |
+| GET    | `/api/v1/projects/:projectId/deployments/:id` | none                                         | 200 `{ data: deployment }`         |
+| PATCH  | `/api/v1/projects/:projectId/deployments/:id` | `{ status?, isHotfix? }`                     | 200 `{ data: deployment }`         |
+| DELETE | `/api/v1/projects/:projectId/deployments/:id` | none                                         | 204                                |
+
+`meta` is `{ page, limit, total, totalPages }`. A deployment is `{ id, environment, status,
+source, externalId, commitSha, ref, url, committedAt, deployedAt, leadTimeSeconds, isHotfix,
+createdAt, updatedAt }`, where `status` is `success`, `failed` or `rolled_back`, `source` is `ci`
+or `manual`, and `leadTimeSeconds` is `deployedAt - committedAt` when the commit time is known.
+
+### Reporting deployments from CI
+
+| Method | Path                         | Auth                            | Success                                                              |
+| ------ | ---------------------------- | ------------------------------- | -------------------------------------------------------------------- |
+| POST   | `/api/v1/ingest/deployments` | `Authorization: Bearer bfr_...` | 201 the first time; 200 on a retry, with `Idempotent-Replayed: true` |
+
+Body: `{ externalId, environment, status, commitSha?, ref?, url?, committedAt?, deployedAt?,
+isHotfix? }`. Times are ISO 8601 with a time zone. `deployedAt` defaults to now.
+
+**Retries are safe.** `externalId` is unique per project, enforced by a unique index, so a
+pipeline can resend the same report as often as it likes and it is stored once. The server
+inserts first and lets the index reject duplicates, rather than checking first and inserting
+after, which two simultaneous retries could both pass.
+
+A GitHub Actions step that reports a production deploy (store the key as the `BIFROST_API_KEY`
+secret and the app URL as the `BIFROST_URL` variable):
+
+```yaml
+- name: Report deployment to Bifrost
+  if: always()
+  env:
+    BIFROST_API_KEY: ${{ secrets.BIFROST_API_KEY }}
+    STATUS: ${{ job.status == 'success' && 'success' || 'failed' }}
+  run: |
+    jq -n \
+      --arg externalId "gh-${{ github.run_id }}-${{ github.run_attempt }}" \
+      --arg status "$STATUS" \
+      --arg commitSha "${{ github.sha }}" \
+      --arg ref "${{ github.ref_name }}" \
+      --arg url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+      --arg committedAt "${{ github.event.head_commit.timestamp }}" \
+      '{externalId: $externalId, environment: "production", status: $status, commitSha: $commitSha,
+        ref: $ref, url: $url} + (if $committedAt == "" then {} else {committedAt: $committedAt} end)' |
+    curl -fsS -X POST "${{ vars.BIFROST_URL }}/api/v1/ingest/deployments" \
+      -H "Authorization: Bearer $BIFROST_API_KEY" \
+      -H "Content-Type: application/json" \
+      --data-binary @-
+```
+
+The ingest endpoint allows 300 reports per API key every 15 minutes. It counts per key, not per
+IP, because CI runners share IP addresses.
+
 Every error has the same shape, so the client handles them in one place:
 
 ```json
