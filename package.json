@@ -32,5 +32,8 @@
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
     "prettier": "^3.10.2"
+  },
+  "allowScripts": {
+    "mongodb-memory-server": false
   }
 }
