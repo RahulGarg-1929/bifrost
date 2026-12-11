@@ -190,6 +190,26 @@ source, externalId, commitSha, ref, url, committedAt, deployedAt, leadTimeSecond
 createdAt, updatedAt }`, where `status` is `success`, `failed` or `rolled_back`, `source` is `ci`
 or `manual`, and `leadTimeSeconds` is `deployedAt - committedAt` when the commit time is known.
 
+### Incidents
+
+An incident is a period when users were affected in one environment. Linking it to the
+deployment that caused it is what lets Bifrost measure change fail rate and recovery time.
+
+| Method | Path                                        | Body or query                                                                                    | Success                          |
+| ------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------- |
+| GET    | `/api/v1/projects/:projectId/incidents`     | `?page&limit&status&severity&environment`                                                        | 200 `{ data: [incident], meta }` |
+| POST   | `/api/v1/projects/:projectId/incidents`     | `{ title, severity, environment, description?, startedAt?, resolvedAt?, causedByDeploymentId? }` | 201 `{ data: incident }`         |
+| GET    | `/api/v1/projects/:projectId/incidents/:id` | none                                                                                             | 200 `{ data: incident }`         |
+| PATCH  | `/api/v1/projects/:projectId/incidents/:id` | any create field; `resolvedAt: null` reopens, `causedByDeploymentId: null` unlinks               | 200 `{ data: incident }`         |
+| DELETE | `/api/v1/projects/:projectId/incidents/:id` | none                                                                                             | 204                              |
+
+An incident is `{ id, title, severity, status, environment, description, startedAt, resolvedAt,
+durationSeconds, causedByDeploymentId, createdAt, updatedAt }`. There is no stored status: an
+incident is `open` until it has a `resolvedAt`, so the two can never disagree. Timeline rules
+(not in the future, not resolved before it started) are checked on the model, against the stored
+values merged with the change. A deployment can only be linked from its own project; deleting it
+keeps the incident and clears the link.
+
 ### Reporting deployments from CI
 
 | Method | Path                         | Auth                            | Success                                                              |
