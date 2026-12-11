@@ -20,6 +20,18 @@ export function useDeployments(projectId, filters) {
   });
 }
 
+/** One deployment, e.g. the one an incident blames. Skipped while deploymentId is empty. */
+export function useDeployment(projectId, deploymentId) {
+  return useQuery({
+    queryKey: [...deploymentKeys.all(projectId), 'one', deploymentId],
+    queryFn: ({ signal }) =>
+      apiFetch(`/api/v1/projects/${projectId}/deployments/${deploymentId}`, { signal }).then(
+        (res) => res.data,
+      ),
+    enabled: Boolean(deploymentId),
+  });
+}
+
 // A change to deployments changes the metrics, and deleting one unlinks its incidents,
 // so every mutation refreshes the project's data.
 export function useCreateDeployment(projectId) {

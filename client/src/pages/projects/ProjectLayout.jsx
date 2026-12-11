@@ -7,6 +7,7 @@ import { cx } from '../../components/ui/cx.js';
 const TABS = [
   { to: '', label: 'Dashboard', end: true },
   { to: 'deployments', label: 'Deployments' },
+  { to: 'incidents', label: 'Incidents' },
 ];
 
 export function ProjectLayout() {

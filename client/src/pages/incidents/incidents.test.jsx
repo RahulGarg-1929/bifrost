@@ -1,0 +1,270 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+import { describe, expect, it } from 'vitest';
+import { App } from '../../App.jsx';
+import { renderWithProviders } from '../../test/render.jsx';
+import { server } from '../../test/server.js';
+
+const project = {
+  id: '64b7f0c2a1b2c3d4e5f60711',
+  name: 'Checkout API',
+  slug: 'checkout-api',
+  description: null,
+  repoUrl: null,
+  environments: ['staging', 'production'],
+};
+
+const deployment = (overrides = {}) => ({
+  id: '64b7f0c2a1b2c3d4e5f60aa1',
+  environment: 'production',
+  status: 'success',
+  source: 'ci',
+  commitSha: 'a1b2c3d4e5f60718293a4b5c6d7e8f9012345678',
+  deployedAt: '2026-12-10T11:20:00.000Z',
+  leadTimeSeconds: 3600,
+  isHotfix: false,
+  ...overrides,
+});
+
+const incident = (overrides = {}) => ({
+  id: '64b7f0c2a1b2c3d4e5f60bb1',
+  title: 'Card payments return 500',
+  severity: 'sev1',
+  status: 'open',
+  environment: 'production',
+  description: null,
+  startedAt: '2026-12-10T12:00:00.000Z',
+  resolvedAt: null,
+  durationSeconds: null,
+  causedByDeploymentId: null,
+  ...overrides,
+});
+
+const page = (items, meta = {}) => ({
+  data: items,
+  meta: { page: 1, limit: 20, total: items.length, totalPages: 1, ...meta },
+});
+
+const route = `/projects/${project.id}/incidents`;
+
+function mockProjectAndDeployments(deployments = [deployment()]) {
+  const deploymentRequests = [];
+  server.use(
+    http.get(`*/api/v1/projects/${project.id}`, () => HttpResponse.json({ data: project })),
+    http.get('*/api/v1/projects/:id/deployments', ({ request }) => {
+      const url = new URL(request.url);
+      deploymentRequests.push(url.search);
+      const environment = url.searchParams.get('environment');
+      return HttpResponse.json(page(deployments.filter((d) => d.environment === environment)));
+    }),
+    http.get('*/api/v1/projects/:id/deployments/:deploymentId', ({ params }) => {
+      const found = deployments.find((d) => d.id === params.deploymentId);
+      return found
+        ? HttpResponse.json({ data: found })
+        : HttpResponse.json(
+            { error: { code: 'NOT_FOUND', message: 'Not found' } },
+            { status: 404 },
+          );
+    }),
+  );
+  return deploymentRequests;
+}
+
+describe('Incidents page', () => {
+  it('lists incidents with severity, and how long resolved ones lasted', async () => {
+    mockProjectAndDeployments();
+    server.use(
+      http.get('*/api/v1/projects/:id/incidents', () =>
+        HttpResponse.json(
+          page([
+            incident(),
+            incident({
+              id: 'i2',
+              title: 'Slow search',
+              severity: 'sev3',
+              status: 'resolved',
+              resolvedAt: '2026-12-10T13:20:00.000Z',
+              durationSeconds: 80 * 60,
+            }),
+          ]),
+        ),
+      ),
+    );
+    renderWithProviders(<App />, { route });
+
+    const rows = await screen.findAllByRole('row');
+    expect(rows).toHaveLength(3);
+    expect(within(rows[1]).getByText('Card payments return 500')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('SEV1')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('Open')).toBeInTheDocument();
+    expect(within(rows[2]).getByText('SEV3')).toBeInTheDocument();
+    expect(within(rows[2]).getByText('Resolved after 1h 20m')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Incidents' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('sends the filters to the API, and says so when nothing matches', async () => {
+    mockProjectAndDeployments();
+    const requested = [];
+    server.use(
+      http.get('*/api/v1/projects/:id/incidents', ({ request }) => {
+        const url = new URL(request.url);
+        requested.push(url.search);
+        return HttpResponse.json(page(url.searchParams.has('severity') ? [] : [incident()]));
+      }),
+    );
+    renderWithProviders(<App />, { route });
+
+    await screen.findByText('Card payments return 500');
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'open');
+    await userEvent.selectOptions(screen.getByLabelText('Severity'), 'sev4');
+
+    expect(
+      await screen.findByRole('heading', { name: 'No incidents match these filters' }),
+    ).toBeInTheDocument();
+    expect(requested).toEqual([
+      '?page=1&limit=20',
+      '?status=open&page=1&limit=20',
+      '?status=open&severity=sev4&page=1&limit=20',
+    ]);
+  });
+
+  it('explains what an incident is when there are none', async () => {
+    mockProjectAndDeployments();
+    server.use(http.get('*/api/v1/projects/:id/incidents', () => HttpResponse.json(page([]))));
+    renderWithProviders(<App />, { route });
+
+    expect(
+      await screen.findByRole('heading', { name: 'No incidents recorded' }),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('Opening an incident', () => {
+  it('checks the title in the browser before sending anything', async () => {
+    mockProjectAndDeployments();
+    let posted = false;
+    server.use(
+      http.get('*/api/v1/projects/:id/incidents', () => HttpResponse.json(page([]))),
+      http.post('*/api/v1/projects/:id/incidents', () => {
+        posted = true;
+        return HttpResponse.json({ data: incident() }, { status: 201 });
+      }),
+    );
+    renderWithProviders(<App />, { route });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Open incident' }));
+    const form = screen.getByRole('region', { name: 'Open an incident' });
+    await userEvent.click(within(form).getByRole('button', { name: 'Open incident' }));
+
+    expect(within(form).getByLabelText('Title')).toHaveAccessibleDescription('Title is required');
+    expect(posted).toBe(false);
+  });
+
+  it('links a recent deployment from the chosen environment and refreshes the list', async () => {
+    const staging = deployment({
+      id: '64b7f0c2a1b2c3d4e5f60aa2',
+      environment: 'staging',
+      commitSha: 'feedbeef00000000000000000000000000000000',
+    });
+    const deploymentRequests = mockProjectAndDeployments([deployment(), staging]);
+    let sent;
+    server.use(
+      http.get('*/api/v1/projects/:id/incidents', () =>
+        HttpResponse.json(page(sent ? [incident()] : [])),
+      ),
+      http.post('*/api/v1/projects/:id/incidents', async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ data: incident() }, { status: 201 });
+      }),
+    );
+    renderWithProviders(<App />, { route });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Open incident' }));
+    const form = screen.getByRole('region', { name: 'Open an incident' });
+    const picker = within(form).getByLabelText('Caused by deployment');
+
+    // The picker offers production deployments first. Changing the environment clears the
+    // choice, because a deployment to production cannot cause an incident in staging.
+    await userEvent.selectOptions(
+      picker,
+      await within(picker).findByRole('option', { name: /a1b2c3d/ }),
+    );
+    expect(picker).toHaveValue(deployment().id);
+    await userEvent.selectOptions(within(form).getByLabelText('Environment'), 'staging');
+    expect(picker).toHaveValue('');
+    await userEvent.selectOptions(
+      picker,
+      await within(picker).findByRole('option', { name: /feedbee/ }),
+    );
+
+    await userEvent.type(within(form).getByLabelText('Title'), '  Login loop  ');
+    await userEvent.selectOptions(within(form).getByLabelText('Severity'), 'sev3');
+    await userEvent.click(within(form).getByRole('button', { name: 'Open incident' }));
+
+    expect(await screen.findByText('Card payments return 500')).toBeInTheDocument();
+    expect(sent).toEqual({
+      title: 'Login loop',
+      severity: 'sev3',
+      environment: 'staging',
+      causedByDeploymentId: staging.id,
+    });
+    expect(deploymentRequests).toContain('?environment=staging&page=1&limit=20');
+    expect(screen.queryByRole('region', { name: 'Open an incident' })).not.toBeInTheDocument();
+  });
+});
+
+describe('Incident details', () => {
+  it('resolves, links the cause, reopens, and deletes only after confirming', async () => {
+    mockProjectAndDeployments();
+    let current = incident();
+    const patches = [];
+    let deleted = false;
+    server.use(
+      http.get('*/api/v1/projects/:id/incidents', () =>
+        HttpResponse.json(page(deleted ? [] : [current])),
+      ),
+      http.patch('*/api/v1/projects/:id/incidents/:incidentId', async ({ request }) => {
+        const changes = await request.json();
+        patches.push(changes);
+        current = { ...current, ...changes };
+        current.status = current.resolvedAt ? 'resolved' : 'open';
+        current.durationSeconds = current.resolvedAt ? 300 : null;
+        return HttpResponse.json({ data: current });
+      }),
+      http.delete('*/api/v1/projects/:id/incidents/:incidentId', () => {
+        deleted = true;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderWithProviders(<App />, { route });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Details' }));
+    expect(screen.getByText(/No deployment linked/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Resolve now' }));
+    expect(await screen.findByText('Resolved after 5m')).toBeInTheDocument();
+    expect(Date.parse(patches[0].resolvedAt)).not.toBeNaN();
+
+    const picker = screen.getByLabelText('Caused by deployment');
+    await userEvent.selectOptions(
+      picker,
+      await within(picker).findByRole('option', { name: /a1b2c3d/ }),
+    );
+    expect(await screen.findByText(/Caused by the deployment of/)).toHaveTextContent('a1b2c3d');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reopen' }));
+    expect(await screen.findByRole('button', { name: 'Resolve now' })).toBeInTheDocument();
+    expect(patches.slice(1)).toEqual([
+      { causedByDeploymentId: deployment().id },
+      { resolvedAt: null },
+    ]);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete incident' }));
+    expect(deleted).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Yes, delete' }));
+    expect(
+      await screen.findByRole('heading', { name: 'No incidents recorded' }),
+    ).toBeInTheDocument();
+  });
+});
