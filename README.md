@@ -49,6 +49,11 @@ npm versions, such as npm 11.8 that ships with Node 24.13, drop fields from this
 Open <http://localhost:5173>. Vite forwards `/api` calls to Express, so the browser sees a single
 origin, exactly like production.
 
+The API restarts by itself when a file in `server/src` or `shared/src` changes. It watches only
+those folders, not every loaded module: on Windows, a dependency file loaded for the first time
+during a request was reported as a change, so the API restarted in the middle of that request
+and the browser got a 502. After editing `.env`, restart `npm run dev` yourself.
+
 ### Demo account
 
 `npm run seed` creates (or rebuilds) a demo account with 180 days of generated history:
