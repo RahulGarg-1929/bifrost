@@ -30,7 +30,7 @@ Open <http://localhost:4000>. This starts MongoDB 8.0 and the production build o
 
 ### Local development
 
-Requirements: Node.js 24 (see `.nvmrc`) and Docker for MongoDB (or a MongoDB Atlas URI).
+Requirements: Node.js 24.15 or newer (see `.nvmrc`) and Docker for MongoDB (or a MongoDB Atlas URI).
 
 ```bash
 npm install
