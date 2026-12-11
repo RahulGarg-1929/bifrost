@@ -1,5 +1,182 @@
 # Bifrost
 
-Track DORA delivery metrics straight from your CI pipeline.
+**The bridge from commit to production.** Bifrost tracks the DORA delivery metrics of your
+projects straight from your CI pipeline: every deployment is reported through a per-project API
+key, production incidents are logged in two clicks, and a dashboard shows how fast you ship and
+how often you break things, compared with the previous period.
 
-Work in progress. Setup instructions arrive with the scaffold.
+[![CI](https://github.com/RahulGarg-1929/bifrost/actions/workflows/ci.yml/badge.svg)](https://github.com/RahulGarg-1929/bifrost/actions/workflows/ci.yml)
+
+> **Status:** in active development (12 to 14 Dec 2026). The foundation (tooling, server core,
+> client shell, Docker and CI) is in place; features are being added. Live demo link coming.
+
+## The problem
+
+Small engineering teams want to know whether they are shipping faster and breaking less over
+time. The standard yardstick is [DORA's delivery metrics](https://dora.dev/guides/dora-metrics/),
+but teams usually only get them from paid analytics platforms or a spreadsheet nobody updates.
+Bifrost is a small, self-hostable tracker: one step in CI records each deploy, and the dashboard
+does the math.
+
+## Quick start
+
+### With Docker (one command)
+
+```bash
+docker compose up --build
+```
+
+Open <http://localhost:4000>. This starts MongoDB 8.0 and the production build of the app.
+
+### Local development
+
+Requirements: Node.js 24 (see `.nvmrc`) and Docker for MongoDB (or a MongoDB Atlas URI).
+
+```bash
+npm install
+cp .env.example .env          # then set JWT_SECRET
+docker compose up -d mongo    # MongoDB on localhost:27017
+npm run dev                   # API on :4000, React on :5173
+```
+
+Open <http://localhost:5173>. Vite forwards `/api` calls to Express, so the browser sees a single
+origin, exactly like production.
+
+### Scripts
+
+| Command                | What it does                                      |
+| ---------------------- | ------------------------------------------------- |
+| `npm run dev`          | API with auto-restart and the React dev server    |
+| `npm test`             | All test suites (shared, server, client)          |
+| `npm run lint`         | ESLint across the repository                      |
+| `npm run format:check` | Prettier check (CI runs this)                     |
+| `npm run build`        | Production build of the client into `client/dist` |
+| `npm start`            | Production server (serves the API and the client) |
+
+## Tech stack
+
+- **Server:** Node.js 24, Express 5, Mongoose 9, Zod, pino, helmet
+- **Client:** React 19, Vite, React Router, TanStack Query, Tailwind CSS
+- **Database:** MongoDB 8.0 (Atlas free cluster in production)
+- **Testing:** Vitest everywhere, Supertest with an in-memory MongoDB, Testing Library with MSW
+- **Delivery:** Docker multi-stage build, docker compose, GitHub Actions
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B["Browser<br/>React SPA"] -- "HTTPS, session cookie" --> S
+  CI["GitHub Actions"] -- "POST /api/v1/ingest/deployments<br/>with API key (planned)" --> S
+  subgraph S["One Express 5 service: API + built React app"]
+    direction LR
+    M["Middleware<br/>helmet, logging, validation, auth"] --> F["Feature modules<br/>routes, controllers, services"] --> D["Models + metric math"]
+  end
+  D -- Mongoose --> DB[("MongoDB")]
+```
+
+One service serves both the API and the built React app from the same origin. That removes CORS
+and cross-site cookie problems, and deploys as a single unit.
+
+**The life of a request** (see `server/src/app.js`): security headers, then a request id and one
+structured log line, then body parsing with a 100 kB limit, then the router, then Zod validation,
+then the controller and service, and finally one central error handler that produces every error
+response.
+
+**Layer rules:** routes only wire URLs to middleware and controllers; controllers translate HTTP to
+service calls; services hold business rules and know nothing about Express; models own schemas
+and indexes.
+
+### Project structure
+
+```text
+bifrost/
+├── .github/workflows/ci.yml   lint, tests, build, Docker smoke test
+├── Dockerfile                 multi-stage: build client, run server as non-root
+├── docker-compose.yml         MongoDB + app, one command
+├── shared/src/                constants and Zod schemas used by server and client
+├── server/
+│   ├── src/
+│   │   ├── app.js             middleware order, routes, static client
+│   │   ├── server.js          DB connection, listen, graceful shutdown
+│   │   ├── config/env.js      environment validated at boot
+│   │   ├── db/connect.js      MongoDB connection and ping
+│   │   ├── lib/               AppError, logger
+│   │   ├── middleware/        validate, errorHandler, notFound
+│   │   ├── modules/           one folder per feature (health so far)
+│   │   └── routes.js          /api/v1 router
+│   └── tests/                 Supertest + in-memory MongoDB
+├── client/src/
+│   ├── api/                   apiFetch, query client, query hooks
+│   ├── components/            Layout, ErrorBoundary, ApiStatus
+│   ├── pages/                 route components
+│   └── test/                  MSW server, render helper
+└── docs/                      CODE0.md, TESTING.md
+```
+
+## API
+
+All JSON. Versioned routes live under `/api/v1`; health checks sit at the root.
+
+| Method | Path       | Purpose                                                      |
+| ------ | ---------- | ------------------------------------------------------------ |
+| GET    | `/healthz` | Liveness: the process is up. Includes the running commit SHA |
+| GET    | `/readyz`  | Readiness: MongoDB answers a ping. 503 when it does not      |
+| GET    | `/api/v1`  | API name and version                                         |
+
+Every error has the same shape, so the client handles them in one place:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid request",
+    "details": [{ "location": "body", "path": "name", "message": "Required" }],
+    "requestId": "6b1e20e1-4e07-4814-af2f-250b46cf07cf"
+  }
+}
+```
+
+The `requestId` is also sent as the `X-Request-Id` header and appears in the server log line for
+that request.
+
+## Testing
+
+```bash
+npm test                 # everything
+npm test -w server       # API tests against an in-memory MongoDB
+npm test -w client       # React tests with a mocked network
+```
+
+Server tests drive the real Express app with Supertest against a real (in-memory) MongoDB, so they
+check HTTP responses and database behaviour together. Client tests render real components and
+mock the API at the network level with MSW. Details, manual checks and the bug log are in
+[docs/TESTING.md](docs/TESTING.md).
+
+## Decisions and trade-offs
+
+- **One service for API and client.** Simpler deploys, no CORS, first-party cookies. The cost is
+  that the client cannot be scaled or cached separately, which this app does not need.
+- **Validation at the edge with Zod.** Every request is parsed into known types before it reaches
+  a query, which also blocks NoSQL operator injection (`{ "$gt": "" }` is not a string). Mongoose's
+  global `sanitizeFilter` was left off because it would also neutralize our own `$gte` filters
+  unless each was wrapped in `mongoose.trusted()`.
+- **Express 5.** Rejected promises from async handlers reach the error handler automatically, so
+  there are no try/catch blocks or `asyncHandler` wrappers in controllers.
+- **Real database in tests.** An in-memory MongoDB pinned to 8.0 (the Atlas version) catches
+  index and query mistakes that mocks would hide.
+
+## Known limitations
+
+To be completed as features land.
+
+## AI-assisted development
+
+- **Code0:** how I used Frigga's Code0 VS Code extension, what I verified and what I changed is
+  documented in [docs/CODE0.md](docs/CODE0.md).
+- **Scaffold:** the initial project foundation (tooling, server core, client shell, Docker and CI)
+  was generated with Claude Code (Anthropic). Those commits carry a `Co-Authored-By: Claude`
+  trailer.
+
+## License
+
+[MIT](LICENSE)
