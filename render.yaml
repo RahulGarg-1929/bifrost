@@ -1,0 +1,23 @@
+# Render Blueprint: one free web service built from the Dockerfile.
+# MongoDB lives on MongoDB Atlas; paste its connection string when Render asks for MONGODB_URI.
+services:
+  - type: web
+    name: bifrost
+    runtime: docker
+    plan: free
+    region: singapore # closest Render region to India, and to an Atlas cluster in Mumbai
+    # /readyz checks the database, so a deploy that cannot reach MongoDB never goes live.
+    healthCheckPath: /readyz
+    # Deploy main only after GitHub checks (lint, tests, Docker smoke test) have passed.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: '10000'
+      - key: LOG_LEVEL
+        value: info
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true

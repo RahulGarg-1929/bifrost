@@ -308,6 +308,34 @@ Every error has the same shape, so the client handles them in one place:
 The `requestId` is also sent as the `X-Request-Id` header and appears in the server log line for
 that request.
 
+## Deployment
+
+Production runs as one free [Render](https://render.com) web service built from the
+`Dockerfile`, with the database on a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster.
+`render.yaml` describes the service:
+
+- **Deploys only after CI passes** (`autoDeployTrigger: checksPass`): lint, all tests and the
+  Docker smoke test must be green on `main` first.
+- **Health check on `/readyz`**, which pings MongoDB, so a release that cannot reach the database
+  never receives traffic.
+- **Secrets stay out of git:** Render asks for `MONGODB_URI` when the service is created and
+  generates `JWT_SECRET` itself.
+
+To deploy your own copy: create an Atlas cluster and a database user, allow network access from
+anywhere (Render's free plan has no fixed outbound IPs), then in Render choose **New > Blueprint**,
+pick the repository and paste the Atlas connection string. Run the seed once from the service's
+**Shell** tab: `node server/src/scripts/seed.js`.
+
+### Bifrost measures itself
+
+`.github/workflows/report-deploy.yml` makes Bifrost report its own production deployments to its
+own ingest API, like any user's pipeline would. When CI passes on `main`, it polls `/readyz` until
+the new commit is live (or gives up after 20 minutes and reports a failed deployment), then posts
+the deployment with the commit time, so Bifrost's dashboard shows Bifrost's own lead time and
+deployment frequency. `externalId` is `render-<commit>`, so re-running the workflow never counts a
+deployment twice. It needs a repository variable `BIFROST_URL` and a secret `BIFROST_API_KEY`, and
+is skipped until they exist.
+
 ## Testing
 
 ```bash

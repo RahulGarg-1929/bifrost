@@ -30,8 +30,9 @@ COPY shared/src shared/src
 COPY server/src server/src
 COPY --from=build /app/client/dist client/dist
 
-# Reported by /healthz so a pipeline can confirm which commit is live.
-ARG GIT_COMMIT=local
+# Reported by /healthz so a pipeline can confirm which commit is live. Left empty when no
+# build arg is passed: on Render the app then reports RENDER_GIT_COMMIT instead.
+ARG GIT_COMMIT=""
 ENV GIT_COMMIT=$GIT_COMMIT
 
 # Never run as root inside the container.
