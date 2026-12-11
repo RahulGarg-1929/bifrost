@@ -1,4 +1,5 @@
 import { Component } from 'react';
+import { Button } from './ui/index.js';
 
 // Catches errors thrown while rendering, so one broken component shows a friendly
 // message instead of a blank page. (Errors from API calls are handled by TanStack Query.)
@@ -26,13 +27,9 @@ export class ErrorBoundary extends Component {
         <p className="mt-2 text-sm text-slate-600">
           The page hit an unexpected error. Reloading usually fixes it.
         </p>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="mt-6 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500"
-        >
+        <Button onClick={() => window.location.reload()} className="mt-6">
           Reload
-        </button>
+        </Button>
       </div>
     );
   }
