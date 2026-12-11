@@ -5,6 +5,7 @@ import { validate } from '../../middleware/validate.js';
 import { apiKeysRouter } from '../apiKeys/apiKeys.routes.js';
 import { deploymentsRouter } from '../deployments/deployments.routes.js';
 import { incidentsRouter } from '../incidents/incidents.routes.js';
+import { metricsRouter } from '../metrics/metrics.routes.js';
 import { create, list, remove, show, update } from './projects.controller.js';
 import { loadProject } from './loadProject.js';
 
@@ -25,6 +26,7 @@ projectRouter.delete('/', remove);
 projectRouter.use('/api-keys', apiKeysRouter);
 projectRouter.use('/deployments', deploymentsRouter);
 projectRouter.use('/incidents', incidentsRouter);
+projectRouter.use('/metrics', metricsRouter);
 
 projectsRouter.use(
   '/:projectId',

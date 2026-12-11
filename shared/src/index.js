@@ -5,3 +5,4 @@ export * from './schemas/project.js';
 export * from './schemas/apiKey.js';
 export * from './schemas/deployment.js';
 export * from './schemas/incident.js';
+export * from './schemas/metrics.js';
