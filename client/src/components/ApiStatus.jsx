@@ -26,7 +26,10 @@ const DOT_COLORS = {
 
 function StatusRow({ tone, label, detail }) {
   return (
-    <div role="status" className="flex items-center gap-3 rounded-lg border bg-white px-4 py-3">
+    <div
+      role="status"
+      className="flex items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3"
+    >
       <span className={`h-2.5 w-2.5 rounded-full ${DOT_COLORS[tone]}`} aria-hidden="true" />
       <span className="text-sm">{label}</span>
       {detail && <span className="ml-auto font-mono text-xs text-slate-500">{detail}</span>}

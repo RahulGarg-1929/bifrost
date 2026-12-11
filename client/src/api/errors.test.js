@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from './client.js';
-import { fieldErrors, isUnauthenticated } from './errors.js';
+import { fieldErrors, isUnauthenticated, listFieldError, validationErrors } from './errors.js';
 
 describe('fieldErrors', () => {
   it('keys the first message for each field by its path', () => {
@@ -32,5 +32,22 @@ describe('isUnauthenticated', () => {
     expect(isUnauthenticated(new ApiError({ status: 401, message: 'Sign in' }))).toBe(true);
     expect(isUnauthenticated(new ApiError({ status: 403, message: 'No' }))).toBe(false);
     expect(isUnauthenticated(undefined)).toBe(false);
+  });
+});
+
+describe('validationErrors and listFieldError', () => {
+  it('turns Zod issues into the same { field: message } shape', async () => {
+    const { createProjectSchema } = await import('@bifrost/shared');
+    const result = createProjectSchema.safeParse({ name: '', environments: ['a', 'a'] });
+
+    const errors = validationErrors(result.error);
+    expect(errors.name).toBe('Name is required');
+    expect(listFieldError(errors, 'environments')).toBe('Environment names must be unique');
+  });
+
+  it('finds an error reported on one item of a list', () => {
+    const errors = { 'environments.1': 'Use lowercase letters, numbers and single hyphens' };
+    expect(listFieldError(errors, 'environments')).toBe(errors['environments.1']);
+    expect(listFieldError({}, 'environments')).toBeUndefined();
   });
 });
