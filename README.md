@@ -139,6 +139,39 @@ A user is `{ id, name, email, createdAt }`; the password hash is never returned.
 and unknown email both return 401 `Invalid email or password`, so the API does not reveal which
 emails are registered.
 
+### Projects
+
+All project routes need a signed-in user, and each user only ever sees their own projects.
+Another user's project answers 404, not 403, so ids cannot be probed.
+
+| Method | Path                          | Body                                                       | Success                   |
+| ------ | ----------------------------- | ---------------------------------------------------------- | ------------------------- |
+| GET    | `/api/v1/projects`            | none                                                       | 200 `{ data: [project] }` |
+| POST   | `/api/v1/projects`            | `{ name, slug?, description?, repoUrl?, environments? }`   | 201 `{ data: project }`   |
+| GET    | `/api/v1/projects/:projectId` | none                                                       | 200 `{ data: project }`   |
+| PATCH  | `/api/v1/projects/:projectId` | any of the create fields; `null` clears description or URL | 200 `{ data: project }`   |
+| DELETE | `/api/v1/projects/:projectId` | none                                                       | 204, its API keys too     |
+
+A project is `{ id, name, slug, description, repoUrl, environments, createdAt, updatedAt }`.
+The slug is derived from the name when it is not sent ("Checkout API" becomes `checkout-api`) and
+is unique per user (409 on the `slug` field otherwise). Environments default to
+`["staging", "production"]`.
+
+### API keys
+
+CI pipelines authenticate with a project API key instead of a cookie:
+`Authorization: Bearer bfr_...`. The full key is returned once, when it is created; the
+database only keeps its SHA-256 hash and a short prefix to recognise it by.
+
+| Method | Path                                          | Body       | Success                                    |
+| ------ | --------------------------------------------- | ---------- | ------------------------------------------ |
+| GET    | `/api/v1/projects/:projectId/api-keys`        | none       | 200 `{ data: [apiKey] }`, never the secret |
+| POST   | `/api/v1/projects/:projectId/api-keys`        | `{ name }` | 201 `{ data: { ...apiKey, key } }`         |
+| DELETE | `/api/v1/projects/:projectId/api-keys/:keyId` | none       | 200 `{ data: apiKey }`, revoked            |
+
+An API key is `{ id, name, prefix, lastUsedAt, revokedAt, createdAt }`. Revoking keeps the
+record and is safe to repeat. A revoked key, or a key whose project was deleted, gets 401.
+
 Every error has the same shape, so the client handles them in one place:
 
 ```json

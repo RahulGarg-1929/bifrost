@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { projectsRouter } from './modules/projects/projects.routes.js';
 
 // Every versioned API route lives under /api/v1.
 // Each feature module exports its own Router and is mounted here.
@@ -10,3 +11,4 @@ apiRouter.get('/', (_req, res) => {
 });
 
 apiRouter.use('/auth', authRouter);
+apiRouter.use('/projects', projectsRouter);

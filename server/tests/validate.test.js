@@ -59,3 +59,19 @@ describe('validate middleware', () => {
     ]);
   });
 });
+
+describe('validate middleware in nested routers', () => {
+  it('keeps params a parent router already validated', async () => {
+    const child = express.Router({ mergeParams: true });
+    child.get('/:keyId', validate({ params: z.object({ keyId: objectIdSchema }) }), (req, res) =>
+      res.json(req.valid.params),
+    );
+
+    const nested = express();
+    nested.use('/items/:itemId', validate({ params: z.object({ itemId: objectIdSchema }) }), child);
+    nested.use(errorHandler);
+
+    const res = await request(nested).get(`/items/${VALID_ID}/${VALID_ID}`).expect(200);
+    expect(res.body).toEqual({ itemId: VALID_ID, keyId: VALID_ID });
+  });
+});
