@@ -1,8 +1,7 @@
-import { Route, Routes } from 'react-router';
+import { Navigate, Route, Routes } from 'react-router';
 import { Layout } from './components/Layout.jsx';
 import { DashboardPage } from './pages/dashboard/DashboardPage.jsx';
 import { DeploymentsPage } from './pages/deployments/DeploymentsPage.jsx';
-import { HomePage } from './pages/HomePage.jsx';
 import { IncidentsPage } from './pages/incidents/IncidentsPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
 import { ProjectLayout } from './pages/projects/ProjectLayout.jsx';
@@ -17,7 +16,7 @@ export function App() {
       <Route path="login" element={<LoginPage />} />
       <Route path="register" element={<RegisterPage />} />
       <Route element={<Layout />}>
-        <Route index element={<HomePage />} />
+        <Route index element={<Navigate to="/projects" replace />} />
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:projectId" element={<ProjectLayout />}>
           <Route index element={<DashboardPage />} />

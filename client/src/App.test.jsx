@@ -1,3 +1,4 @@
+import { DEMO_ACCOUNT } from '@bifrost/shared';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -7,12 +8,12 @@ import { renderWithProviders } from './test/render.jsx';
 import { server } from './test/server.js';
 
 describe('App', () => {
-  it('shows that the API is ready, with the running commit', async () => {
+  it('opens the projects page at /, with the API status and running commit in the footer', async () => {
     renderWithProviders(<App />);
 
+    expect(await screen.findByRole('heading', { name: 'Projects' })).toBeInTheDocument();
     expect(await screen.findByText('API and database are ready')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Bifrost' })).toBeInTheDocument();
-    expect(screen.getByText('commit abc1234')).toBeInTheDocument();
+    expect(screen.getByText('· commit abc1234')).toBeInTheDocument();
   });
 
   it("shows the server's message when the API is not ready", async () => {
@@ -144,14 +145,15 @@ describe('App', () => {
       ),
     );
     const user = userEvent.setup();
-    renderWithProviders(<App />, { route: '/' });
+    // Any page other than /projects (where login goes by default) shows that it came back.
+    renderWithProviders(<App />, { route: '/no-such-page' });
 
     await screen.findByRole('heading', { name: 'Log in' });
     await user.type(screen.getByLabelText('Email'), 'rahul@example.com');
     await user.type(screen.getByLabelText('Password'), 'secure-password');
     await user.click(screen.getByRole('button', { name: 'Log in' }));
 
-    expect(await screen.findByRole('heading', { name: 'Bifrost' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
   });
 
   it('shows general login errors in an alert', async () => {
@@ -181,13 +183,35 @@ describe('App', () => {
     await user.click(await screen.findByRole('button', { name: 'Log out' }));
 
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
+    // The login page starts its own API status check, so only that query may be in the
+    // cache. Nothing from the signed-in user is left.
     await waitFor(() =>
       expect(
         queryClient
           .getQueryCache()
           .getAll()
-          .map((query) => query.queryKey),
+          .map((query) => query.queryKey)
+          .filter(([first]) => first !== 'health'),
       ).toEqual([]),
     );
+  });
+  it('logs in as the demo user with one click', async () => {
+    let sent;
+    server.use(
+      http.post('*/api/v1/auth/login', async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({
+          data: { id: 'demo', name: 'Demo User', email: DEMO_ACCOUNT.email },
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithProviders(<App />, { route: '/login' });
+
+    await user.click(screen.getByRole('button', { name: 'Log in as the demo user' }));
+
+    expect(await screen.findByRole('heading', { name: 'Projects' })).toBeInTheDocument();
+    expect(sent).toEqual({ email: DEMO_ACCOUNT.email, password: DEMO_ACCOUNT.password });
+    expect(screen.getByText('Demo User')).toBeInTheDocument();
   });
 });
