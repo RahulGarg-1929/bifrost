@@ -123,6 +123,22 @@ All JSON. Versioned routes live under `/api/v1`; health checks sit at the root.
 | GET    | `/readyz`  | Readiness: MongoDB answers a ping. 503 when it does not      |
 | GET    | `/api/v1`  | API name and version                                         |
 
+### Auth
+
+Sessions are a signed JWT in an httpOnly, SameSite=Lax cookie (`bifrost_session`, 7 days).
+Register and login are limited to 20 attempts per IP every 15 minutes.
+
+| Method | Path                    | Body                        | Success                        |
+| ------ | ----------------------- | --------------------------- | ------------------------------ |
+| POST   | `/api/v1/auth/register` | `{ name, email, password }` | 201 `{ data: user }` + cookie  |
+| POST   | `/api/v1/auth/login`    | `{ email, password }`       | 200 `{ data: user }` + cookie  |
+| POST   | `/api/v1/auth/logout`   | none                        | 204, cookie cleared            |
+| GET    | `/api/v1/auth/me`       | none (cookie)               | 200 `{ data: user }`, else 401 |
+
+A user is `{ id, name, email, createdAt }`; the password hash is never returned. Wrong password
+and unknown email both return 401 `Invalid email or password`, so the API does not reveal which
+emails are registered.
+
 Every error has the same shape, so the client handles them in one place:
 
 ```json

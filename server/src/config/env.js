@@ -16,14 +16,18 @@ const envSchema = z
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
+    // Secure cookies are only sent over HTTPS. On by default in production; set to "false"
+    // when running the production build over plain http://localhost (docker compose).
+    COOKIE_SECURE: z.enum(['true', 'false']).optional(),
     // Commit SHA of the running build. Render sets RENDER_GIT_COMMIT automatically;
     // Docker builds can pass GIT_COMMIT. Exposed by /healthz so CI can confirm a deploy.
     GIT_COMMIT: z.string().optional(),
     RENDER_GIT_COMMIT: z.string().optional(),
   })
-  .transform(({ GIT_COMMIT, RENDER_GIT_COMMIT, ...rest }) => ({
+  .transform(({ GIT_COMMIT, RENDER_GIT_COMMIT, COOKIE_SECURE, ...rest }) => ({
     ...rest,
     COMMIT: GIT_COMMIT ?? RENDER_GIT_COMMIT ?? 'local',
+    COOKIE_SECURE: COOKIE_SECURE ? COOKIE_SECURE === 'true' : rest.NODE_ENV === 'production',
   }));
 
 export function loadEnv(source = process.env) {

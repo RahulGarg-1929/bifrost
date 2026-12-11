@@ -26,6 +26,8 @@ services:
       # Override by exporting JWT_SECRET before running compose.
       JWT_SECRET: ${JWT_SECRET:-local-docker-only-secret-change-me-0123456789}
       LOG_LEVEL: info
+      # Plain http://localhost, so the session cookie cannot be marked Secure here.
+      COOKIE_SECURE: 'false'
     depends_on:
       mongo:
         condition: service_healthy

@@ -17,8 +17,9 @@ export default defineConfig([
       sourceType: 'module',
     },
     rules: {
-      // Unused args are allowed when prefixed with _ (Express error handlers need all 4 args).
-      'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      // Unused args are allowed when prefixed with _ (Express error handlers need all 4 args),
+      // and so are properties pulled out of an object just to leave them out of ...rest.
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_', ignoreRestSiblings: true }],
       eqeqeq: ['error', 'always'],
       'no-console': 'warn',
     },
