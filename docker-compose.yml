@@ -1,0 +1,34 @@
+# One command to run Bifrost locally: docker compose up --build
+# App: http://localhost:4000   MongoDB: localhost:27017 (also usable with `npm run dev`)
+name: bifrost
+
+services:
+  mongo:
+    image: mongo:8.0
+    restart: unless-stopped
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - '4000:4000'
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/bifrost
+      # Override by exporting JWT_SECRET before running compose.
+      JWT_SECRET: ${JWT_SECRET:-local-docker-only-secret-change-me-0123456789}
+      LOG_LEVEL: info
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
