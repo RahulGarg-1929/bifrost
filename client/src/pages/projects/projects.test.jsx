@@ -65,7 +65,7 @@ describe('Projects page', () => {
 });
 
 describe('Creating a project', () => {
-  it('sends the cleaned-up input and opens the new project', async () => {
+  it('sends the cleaned-up input and opens the new project on its settings', async () => {
     let sent;
     server.use(
       listProjects([]),
@@ -74,6 +74,7 @@ describe('Creating a project', () => {
         return HttpResponse.json({ data: { ...checkout, ...sent } }, { status: 201 });
       }),
       getProject(checkout),
+      http.get('*/api/v1/projects/:id/api-keys', () => HttpResponse.json({ data: [] })),
     );
     renderWithProviders(<App />, { route: '/projects' });
 
@@ -87,6 +88,8 @@ describe('Creating a project', () => {
     expect(
       await screen.findByRole('heading', { name: 'Checkout API', level: 1 }),
     ).toBeInTheDocument();
+    expect(screen.getByText('Checkout API is ready')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page');
     // Trimmed, lowercased by the shared schema, empty optional fields left out.
     expect(sent).toEqual({ name: 'Checkout API', environments: ['staging', 'production'] });
   });
