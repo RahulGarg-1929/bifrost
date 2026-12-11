@@ -6,6 +6,18 @@ import { setupServer } from 'msw/node';
 // a test overrides one with server.use(...) to simulate errors.
 export const handlers = [
   http.get('*/readyz', () => HttpResponse.json({ status: 'ready', commit: 'abc1234' })),
+  http.get('*/api/v1/auth/me', () =>
+    HttpResponse.json({
+      data: {
+        id: 'user-1',
+        name: 'Rahul',
+        email: 'rahul@example.com',
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    }),
+  ),
+  http.get('*/api/v1/projects', () => HttpResponse.json({ data: [] })),
+  http.post('*/api/v1/auth/logout', () => new HttpResponse(null, { status: 204 })),
 ];
 
 export const server = setupServer(...handlers);

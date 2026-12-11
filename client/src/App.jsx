@@ -7,13 +7,15 @@ import { IncidentsPage } from './pages/incidents/IncidentsPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
 import { ProjectLayout } from './pages/projects/ProjectLayout.jsx';
 import { ProjectsPage } from './pages/projects/ProjectsPage.jsx';
+import { LoginPage, RegisterPage } from './pages/AuthPage.jsx';
 import { SettingsPage } from './pages/settings/SettingsPage.jsx';
 
-// All client-side routes in one place. Feature pages (login, projects, dashboard,
-// deployments, incidents, settings) are added here as they are built.
+// Public authentication pages and the signed-in application routes.
 export function App() {
   return (
     <Routes>
+      <Route path="login" element={<LoginPage />} />
+      <Route path="register" element={<RegisterPage />} />
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="projects" element={<ProjectsPage />} />

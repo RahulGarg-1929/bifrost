@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router';
 // (no retries, so error states show immediately) and an in-memory router.
 export function renderWithProviders(ui, { route = '/' } = {}) {
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
+    defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
   });
 
   return {
