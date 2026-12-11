@@ -36,11 +36,15 @@ in with the demo account below.
 Requirements: Node.js 24.15 or newer (see `.nvmrc`) and Docker for MongoDB (or a MongoDB Atlas URI).
 
 ```bash
-npm install
+npm ci                        # installs exactly what package-lock.json lists
 cp .env.example .env          # then set JWT_SECRET
 docker compose up -d mongo    # MongoDB on localhost:27017
 npm run dev                   # API on :4000, React on :5173
 ```
+
+Use `npm ci` rather than `npm install` for setup: it never rewrites `package-lock.json`. Older
+npm versions, such as npm 11.8 that ships with Node 24.13, drop fields from this lockfile on every
+`npm install`, and the modified file then blocks `git pull`.
 
 Open <http://localhost:5173>. Vite forwards `/api` calls to Express, so the browser sees a single
 origin, exactly like production.
@@ -84,7 +88,7 @@ the demo account, so it is safe to run against a shared database.
 ```mermaid
 flowchart LR
   B["Browser<br/>React SPA"] -- "HTTPS, session cookie" --> S
-  CI["GitHub Actions"] -- "POST /api/v1/ingest/deployments<br/>with API key (planned)" --> S
+  CI["GitHub Actions"] -- "POST /api/v1/ingest/deployments<br/>with API key" --> S
   subgraph S["One Express 5 service: API + built React app"]
     direction LR
     M["Middleware<br/>helmet, logging, validation, auth"] --> F["Feature modules<br/>routes, controllers, services"] --> D["Models + metric math"]
