@@ -1,12 +1,13 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
-import { connectDatabase, disconnectDatabase } from './db/connect.js';
+import { connectDatabase, disconnectDatabase, ensureIndexes } from './db/connect.js';
 import { logger } from './lib/logger.js';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 async function main() {
   await connectDatabase(env.MONGODB_URI);
+  await ensureIndexes();
 
   const server = createApp().listen(env.PORT, () => {
     logger.info({ port: env.PORT, commit: env.COMMIT, env: env.NODE_ENV }, 'Bifrost API listening');
