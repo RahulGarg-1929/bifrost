@@ -8,7 +8,10 @@ npm test -w server            # API tests (starts an in-memory MongoDB)
 npm run test:watch -w client  # client tests in watch mode
 ```
 
-The first server run downloads a MongoDB 8.0 binary, so it takes longer.
+The first server run downloads a MongoDB 8.0 binary, so it takes a few minutes longer. Installing
+does not download it: `allowScripts` in `package.json` denies the install script of
+`mongodb-memory-server`, so `npm ci` stays fast, runs no dependency scripts, and shows no
+install-script warning on npm 11.21 or newer.
 
 ## What the automated tests cover
 
