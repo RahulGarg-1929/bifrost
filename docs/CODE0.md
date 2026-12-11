@@ -10,6 +10,7 @@ Code0 produced, what I verified myself, and what I changed or rejected.
 - **Model or agent:**
 - **Default mode:**
 - **Features available on my account:**
+- **Setup problems and how I fixed them:**
 
 ## Summary
 

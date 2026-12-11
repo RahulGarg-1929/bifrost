@@ -32,7 +32,7 @@ in with the demo account below.
 
 ### Local development
 
-Requirements: Node.js 24 (see `.nvmrc`) and Docker for MongoDB (or a MongoDB Atlas URI).
+Requirements: Node.js 24.15 or newer (see `.nvmrc`) and Docker for MongoDB (or a MongoDB Atlas URI).
 
 ```bash
 npm install
