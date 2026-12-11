@@ -1,7 +1,10 @@
 import { Route, Routes } from 'react-router';
 import { Layout } from './components/Layout.jsx';
+import { DashboardPage } from './pages/dashboard/DashboardPage.jsx';
 import { HomePage } from './pages/HomePage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
+import { ProjectLayout } from './pages/projects/ProjectLayout.jsx';
+import { ProjectsPage } from './pages/projects/ProjectsPage.jsx';
 
 // All client-side routes in one place. Feature pages (login, projects, dashboard,
 // deployments, incidents, settings) are added here as they are built.
@@ -10,6 +13,10 @@ export function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
+        <Route path="projects" element={<ProjectsPage />} />
+        <Route path="projects/:projectId" element={<ProjectLayout />}>
+          <Route index element={<DashboardPage />} />
+        </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
