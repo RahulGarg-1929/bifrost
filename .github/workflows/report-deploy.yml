@@ -1,0 +1,67 @@
+# Bifrost reports its own production deployments to itself, so its dashboard measures its own
+# delivery. After CI passes on main, Render deploys (render.yaml: autoDeployTrigger checksPass).
+# This workflow waits until /readyz reports the new commit, then sends the deployment to the
+# ingest API with the project's API key, exactly like any other user's pipeline would.
+#
+# Setup (repository settings): variable BIFROST_URL (e.g. https://bifrost.onrender.com) and
+# secret BIFROST_API_KEY (a key for the "Bifrost" project). Without BIFROST_URL it is skipped.
+name: Report deployment
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    if: github.event.workflow_run.conclusion == 'success' && vars.BIFROST_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BIFROST_URL: ${{ vars.BIFROST_URL }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Wait for this commit to go live
+        id: live
+        run: |
+          # Up to 20 minutes: a Docker build plus a cold start on the free plan takes a while.
+          for attempt in $(seq 1 80); do
+            commit=$(curl -fsS --max-time 90 "$BIFROST_URL/readyz" | jq -r '.commit // empty' || true)
+            if [ "$commit" = "$SHA" ]; then
+              echo "Live after $attempt checks"
+              echo "status=success" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Live commit is '${commit:-unreachable}', waiting for $SHA"
+            sleep 15
+          done
+          echo "status=failed" >> "$GITHUB_OUTPUT"
+
+      - name: Report to Bifrost
+        env:
+          BIFROST_API_KEY: ${{ secrets.BIFROST_API_KEY }}
+          STATUS: ${{ steps.live.outputs.status }}
+          REF: ${{ github.event.workflow_run.head_branch }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          COMMITTED_AT: ${{ github.event.workflow_run.head_commit.timestamp }}
+        run: |
+          # externalId is the commit, so re-running this workflow can never count a deploy twice.
+          jq -n \
+            --arg externalId "render-$SHA" \
+            --arg status "$STATUS" \
+            --arg commitSha "$SHA" \
+            --arg ref "$REF" \
+            --arg url "$RUN_URL" \
+            --arg committedAt "$COMMITTED_AT" \
+            '{externalId: $externalId, environment: "production", status: $status,
+              commitSha: $commitSha, ref: $ref, url: $url}
+             + (if $committedAt == "" then {} else {committedAt: $committedAt} end)' |
+          curl -fsS -X POST "$BIFROST_URL/api/v1/ingest/deployments" \
+            -H "Authorization: Bearer $BIFROST_API_KEY" \
+            -H "Content-Type: application/json" \
+            --data-binary @- \
+            -w '\nHTTP %{http_code}\n'

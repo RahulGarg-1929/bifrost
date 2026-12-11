@@ -26,7 +26,9 @@ const envSchema = z
   })
   .transform(({ GIT_COMMIT, RENDER_GIT_COMMIT, COOKIE_SECURE, ...rest }) => ({
     ...rest,
-    COMMIT: GIT_COMMIT ?? RENDER_GIT_COMMIT ?? 'local',
+    // || rather than ??: the Docker image sets GIT_COMMIT to "" when no build arg is passed
+    // (as on Render), and an empty value must fall through to RENDER_GIT_COMMIT.
+    COMMIT: GIT_COMMIT || RENDER_GIT_COMMIT || 'local',
     COOKIE_SECURE: COOKIE_SECURE ? COOKIE_SECURE === 'true' : rest.NODE_ENV === 'production',
   }));
 
