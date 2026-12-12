@@ -22,7 +22,7 @@ const levelOf = (metricLabel) =>
 
 describe('PerformanceSummary', () => {
   it('shows the overall level, each metric level and what to work on next', () => {
-    render(<PerformanceSummary metrics={metrics()} />);
+    render(<PerformanceSummary metrics={metrics()} days={30} />);
 
     const summary = screen.getByRole('region', { name: 'DORA performance level' });
     // 10.5% of deployments failing is medium, and the weakest metric sets the overall level.
@@ -36,6 +36,43 @@ describe('PerformanceSummary', () => {
     expect(summary).toHaveTextContent(
       'Focus next: Change fail rate. To reach High, keep failed deployments to 10% or less.',
     );
+    // 7 of 67 failed; High allows 6 of 67.
+    expect(summary).toHaveTextContent('1 fewer failed deployment out of 67 would make it High.');
+  });
+
+  it('places each rated metric on the scale with its value', () => {
+    render(<PerformanceSummary metrics={metrics()} days={30} />);
+    expect(levelOf('Change fail rate')).toHaveTextContent('10.5% Medium');
+    expect(levelOf('Deployment frequency')).toHaveTextContent('15.6 / week Elite');
+  });
+
+  it('says how much faster a median must be when lead time is the constraint', () => {
+    render(
+      <PerformanceSummary
+        metrics={metrics({
+          changeFailRate: { rate: 0.03, failed: 2, total: 67 },
+          changeLeadTime: { medianSeconds: 2 * 24 * HOUR, sampleSize: 64 },
+        })}
+        days={30}
+      />,
+    );
+    expect(screen.getByText('A median under 1d (now 2d) would make it Elite.')).toBeInTheDocument();
+  });
+
+  it('counts the deployments still needed when frequency is the constraint', () => {
+    render(
+      <PerformanceSummary
+        metrics={metrics({
+          changeFailRate: { rate: 0, failed: 0, total: 3 },
+          deploymentFrequency: { total: 3, perWeek: 0.7 },
+        })}
+        days={30}
+      />,
+    );
+    // High needs one a week: 5 in 30 days.
+    expect(
+      screen.getByText('2 more deployments in 30 days would make it High.'),
+    ).toBeInTheDocument();
   });
 
   it('says so when every rated metric is elite', () => {
@@ -75,7 +112,7 @@ describe('PerformanceSummary', () => {
 
   it('explains the cut-offs on request', async () => {
     const user = userEvent.setup();
-    render(<PerformanceSummary metrics={metrics()} />);
+    render(<PerformanceSummary metrics={metrics()} days={30} />);
 
     await user.click(screen.getByText('How levels are worked out'));
     const table = screen.getByRole('table', { name: 'What each DORA level takes' });

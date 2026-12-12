@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyMetric, doraProfile } from './doraLevels.js';
+import { classifyMetric, doraProfile, levelPosition, nextLevelGap } from './doraLevels.js';
 
 const HOUR = 3600;
 const DAY = 24 * HOUR;
@@ -128,5 +128,90 @@ describe('doraProfile', () => {
       constraint: null,
       next: null,
     });
+  });
+});
+
+describe('levelPosition', () => {
+  it('puts each cut-off on the border between two quarters of the ruler', () => {
+    expect(levelPosition('deploymentFrequency', { perWeek: 7 })).toBeCloseTo(0.75);
+    expect(levelPosition('deploymentFrequency', { perWeek: 1 })).toBeCloseTo(0.5);
+    expect(levelPosition('deploymentFrequency', { perWeek: 7 / 30 })).toBeCloseTo(0.25);
+    expect(levelPosition('changeLeadTime', { medianSeconds: DAY })).toBeCloseTo(0.75);
+    expect(levelPosition('changeFailRate', { rate: 0.2 })).toBeCloseTo(0.25);
+    expect(levelPosition('failedDeploymentRecoveryTime', { medianSeconds: HOUR })).toBeCloseTo(
+      0.75,
+    );
+  });
+
+  it('places times on a log scale and rates on a straight one', () => {
+    // Halfway between a week and a day, on a log scale, is about 2.6 days, not 4.
+    const midLead = Math.sqrt(DAY * 7 * DAY);
+    expect(levelPosition('changeLeadTime', { medianSeconds: midLead })).toBeCloseTo(0.625);
+    // 7.5% is halfway between 5% and 10%.
+    expect(levelPosition('changeFailRate', { rate: 0.075 })).toBeCloseTo(0.625);
+  });
+
+  it('always lands inside the level classifyMetric gives', () => {
+    const quarters = { low: 0, medium: 1, high: 2, elite: 3 };
+    for (const perWeek of [0, 0.1, 0.3, 0.9, 1, 3, 6.99, 7, 12, 100]) {
+      const metric = { perWeek };
+      const quarter = quarters[classifyMetric('deploymentFrequency', metric)];
+      const position = levelPosition('deploymentFrequency', metric);
+      expect(position).toBeGreaterThanOrEqual(quarter / 4);
+      expect(position).toBeLessThanOrEqual((quarter + 1) / 4);
+    }
+  });
+
+  it('pins values far past either end to the ends, and gives null without data', () => {
+    expect(levelPosition('deploymentFrequency', { perWeek: 0 })).toBe(0);
+    expect(levelPosition('deploymentFrequency', { perWeek: 500 })).toBe(1);
+    expect(levelPosition('changeFailRate', { rate: 0 })).toBe(1);
+    expect(levelPosition('changeFailRate', { rate: 0.9 })).toBe(0);
+    expect(levelPosition('changeLeadTime', { medianSeconds: null })).toBeNull();
+    expect(levelPosition('changeLeadTime', undefined)).toBeNull();
+  });
+});
+
+describe('nextLevelGap', () => {
+  it('counts the failed deployments to avoid for the next level', () => {
+    // 7 of 67 is 10.4%: Medium. High allows 10%, which is 6 of 67.
+    expect(nextLevelGap('changeFailRate', { rate: 7 / 67, failed: 7, total: 67 }, 30)).toEqual({
+      level: 'high',
+      kind: 'fewerFailures',
+      count: 1,
+      total: 67,
+      limit: 0.1,
+    });
+    // 8 of 70 is 11.4%; 10% of 70 is exactly 7 allowed, despite floating point.
+    expect(nextLevelGap('changeFailRate', { rate: 8 / 70, failed: 8, total: 70 }, 30).count).toBe(
+      1,
+    );
+  });
+
+  it('counts the extra deployments needed in the window', () => {
+    // 3 in 30 days is 0.7 a week: Medium. High needs one a week: 5 in 30 days, so 2 more.
+    expect(nextLevelGap('deploymentFrequency', { perWeek: 0.7, total: 3 }, 30)).toEqual({
+      level: 'high',
+      kind: 'moreDeployments',
+      count: 2,
+      perWeek: 1,
+    });
+  });
+
+  it('gives the median to beat for lead time and recovery', () => {
+    expect(nextLevelGap('changeLeadTime', { medianSeconds: 2 * DAY }, 30)).toEqual({
+      level: 'elite',
+      kind: 'fasterMedian',
+      targetSeconds: DAY,
+      currentSeconds: 2 * DAY,
+    });
+    expect(
+      nextLevelGap('failedDeploymentRecoveryTime', { medianSeconds: 2 * HOUR }, 30),
+    ).toMatchObject({ level: 'elite', targetSeconds: HOUR });
+  });
+
+  it('is null for an elite metric or one without data', () => {
+    expect(nextLevelGap('changeFailRate', { rate: 0.02, failed: 1, total: 50 }, 30)).toBeNull();
+    expect(nextLevelGap('changeLeadTime', { medianSeconds: null }, 30)).toBeNull();
   });
 });
