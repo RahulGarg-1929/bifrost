@@ -1,11 +1,12 @@
 import { useLocation, useOutletContext } from 'react-router';
 import { Alert } from '../../components/ui/index.js';
 import { ApiKeysSection } from './ApiKeysSection.jsx';
+import { BadgeSection } from './BadgeSection.jsx';
 import { CiSetup } from './CiSetup.jsx';
 import { DeleteProject } from './DeleteProject.jsx';
 import { ProjectDetailsForm } from './ProjectDetailsForm.jsx';
 
-/** Project settings: details, API keys, how to connect CI, and deleting the project. */
+/** Project settings: details, API keys, how to connect CI, the README badge, and deleting. */
 export function SettingsPage() {
   const { project } = useOutletContext();
   // Set by the new project form, which sends people here to connect their pipeline first.
@@ -22,6 +23,7 @@ export function SettingsPage() {
       <ProjectDetailsForm project={project} />
       <ApiKeysSection projectId={project.id} />
       <CiSetup project={project} />
+      <BadgeSection project={project} />
       <DeleteProject project={project} />
     </div>
   );

@@ -11,3 +11,6 @@ export const metricsQuerySchema = z.object({
   // Defaults to "production" when the project has it, otherwise its last environment.
   environment: z.string().trim().toLowerCase().min(1).max(30).optional(),
 });
+
+// The public badge: always the last 30 days, so only the environment can be chosen.
+export const badgeQuerySchema = metricsQuerySchema.pick({ environment: true });

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { badgesRouter } from './modules/badges/badges.routes.js';
 import { ingestRouter } from './modules/ingest/ingest.routes.js';
 import { projectsRouter } from './modules/projects/projects.routes.js';
 
@@ -14,3 +15,4 @@ apiRouter.get('/', (_req, res) => {
 apiRouter.use('/auth', authRouter);
 apiRouter.use('/projects', projectsRouter);
 apiRouter.use('/ingest', ingestRouter);
+apiRouter.use('/badges', badgesRouter);

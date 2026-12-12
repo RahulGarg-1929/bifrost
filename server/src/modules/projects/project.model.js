@@ -9,6 +9,8 @@ const projectSchema = new mongoose.Schema(
     description: { type: String, trim: true, maxlength: 500, default: null },
     repoUrl: { type: String, trim: true, default: null },
     environments: { type: [String], default: () => [...DEFAULT_ENVIRONMENTS] },
+    // Off by default: the badge endpoint is public, so the owner has to switch it on.
+    publicBadge: { type: Boolean, default: false },
   },
   {
     timestamps: true,
@@ -20,6 +22,7 @@ const projectSchema = new mongoose.Schema(
         description: ret.description,
         repoUrl: ret.repoUrl,
         environments: ret.environments,
+        publicBadge: ret.publicBadge ?? false,
         createdAt: ret.createdAt,
         updatedAt: ret.updatedAt,
       }),

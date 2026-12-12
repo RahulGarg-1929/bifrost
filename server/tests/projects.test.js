@@ -37,6 +37,7 @@ describe('POST /api/v1/projects', () => {
       description: null,
       repoUrl: null,
       environments: ['staging', 'production'],
+      publicBadge: false,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
     });
