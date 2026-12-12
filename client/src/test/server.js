@@ -20,6 +20,22 @@ export const handlers = [
   ),
   http.get('*/api/v1/projects', () => HttpResponse.json({ data: [] })),
   http.get('*/api/v1/projects/overview', () => HttpResponse.json({ data: [] })),
+  // The incidents page's summary: nothing in the last 30 days, nothing open.
+  http.get('*/api/v1/projects/:id/incidents/summary', () =>
+    HttpResponse.json({
+      data: {
+        days: 30,
+        bySeverity: ['sev1', 'sev2', 'sev3', 'sev4'].map((severity) => ({
+          severity,
+          count: 0,
+          open: 0,
+          medianRecoverySeconds: null,
+          fromDeployment: 0,
+        })),
+        open: [],
+      },
+    }),
+  ),
   // An opened deployment row asks what happened next; by default, nothing went wrong.
   http.get('*/api/v1/projects/:id/deployments/:deploymentId/story', () =>
     HttpResponse.json({

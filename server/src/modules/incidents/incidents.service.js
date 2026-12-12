@@ -1,4 +1,6 @@
+import { INCIDENT_SEVERITIES } from '@bifrost/shared';
 import { AppError } from '../../lib/AppError.js';
+import { median } from '../metrics/dora.js';
 import { Deployment } from '../deployments/deployment.model.js';
 import { assertKnownEnvironment } from '../projects/environments.js';
 import { Incident } from './incident.model.js';
@@ -64,4 +66,37 @@ export async function updateIncident(project, incident, changes) {
 
 export async function deleteIncident(incident) {
   await incident.deleteOne();
+}
+
+const SUMMARY_DAYS = 30;
+
+/**
+ * The incidents page's "at a glance" table: for the last 30 days, per severity, how many
+ * incidents started, how many are still open, the median time to resolve the rest, and how
+ * many a deployment was blamed for. Every severity is listed, with zeros, so the table keeps
+ * its shape. Also returns every open incident, whenever it started, so none is missed.
+ */
+export async function incidentSummary(project, now = new Date()) {
+  const from = new Date(now.getTime() - SUMMARY_DAYS * 24 * 60 * 60 * 1000);
+  const [recent, open] = await Promise.all([
+    Incident.find({ projectId: project._id, startedAt: { $gte: from } })
+      .select('severity startedAt resolvedAt causedByDeploymentId')
+      .lean(),
+    Incident.find({ projectId: project._id, resolvedAt: null }).sort({ startedAt: -1 }),
+  ]);
+
+  const bySeverity = INCIDENT_SEVERITIES.map((severity) => {
+    const rows = recent.filter((i) => i.severity === severity);
+    const times = rows.filter((i) => i.resolvedAt).map((i) => (i.resolvedAt - i.startedAt) / 1000);
+    const middle = median(times);
+    return {
+      severity,
+      count: rows.length,
+      open: rows.filter((i) => !i.resolvedAt).length,
+      medianRecoverySeconds: middle === null ? null : Math.round(middle),
+      fromDeployment: rows.filter((i) => i.causedByDeploymentId).length,
+    };
+  });
+
+  return { days: SUMMARY_DAYS, bySeverity, open };
 }

@@ -261,3 +261,32 @@ describe('related records', () => {
     expect(await Incident.countDocuments({ projectId: project.id })).toBe(0);
   });
 });
+
+describe('GET /projects/:projectId/incidents/summary', () => {
+  const ago = (hours) => new Date(Date.now() - hours * 3600 * 1000).toISOString();
+
+  it('sums up the last 30 days by severity, and lists every open incident', async () => {
+    const blamed = await deployment();
+    await createIncident({ severity: 'sev1', startedAt: ago(10), resolvedAt: ago(9) });
+    await createIncident({ severity: 'sev1', startedAt: ago(8), resolvedAt: ago(5) });
+    await createIncident({
+      severity: 'sev3',
+      startedAt: ago(2),
+      causedByDeploymentId: blamed.id,
+    });
+    // Older than 30 days: left out of the table, but still open, so still listed.
+    const old = await createIncident({ severity: 'sev2', startedAt: ago(40 * 24) });
+
+    const { data } = (await agent.get(`${base}/summary`).expect(200)).body;
+
+    expect(data.days).toBe(30);
+    expect(data.bySeverity).toEqual([
+      { severity: 'sev1', count: 2, open: 0, medianRecoverySeconds: 2 * 3600, fromDeployment: 0 },
+      { severity: 'sev2', count: 0, open: 0, medianRecoverySeconds: null, fromDeployment: 0 },
+      { severity: 'sev3', count: 1, open: 1, medianRecoverySeconds: null, fromDeployment: 1 },
+      { severity: 'sev4', count: 0, open: 0, medianRecoverySeconds: null, fromDeployment: 0 },
+    ]);
+    expect(data.open.map((i) => i.severity)).toEqual(['sev3', 'sev2']);
+    expect(data.open[1].id).toBe(old.id);
+  });
+});

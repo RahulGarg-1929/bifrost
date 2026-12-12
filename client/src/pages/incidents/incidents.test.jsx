@@ -281,6 +281,76 @@ describe('Incident details', () => {
     expect(await within(notifications).findByText('Incident deleted')).toBeInTheDocument();
   });
 
+  it('puts open incidents on top as alarms, over the last 30 days by severity', async () => {
+    mockProjectAndDeployments();
+    const patches = [];
+    server.use(
+      http.get('*/api/v1/projects/:id/incidents', () => HttpResponse.json(page([incident()]))),
+      http.get('*/api/v1/projects/:id/incidents/summary', () =>
+        HttpResponse.json({
+          data: {
+            days: 30,
+            bySeverity: [
+              {
+                severity: 'sev1',
+                count: 1,
+                open: 1,
+                medianRecoverySeconds: null,
+                fromDeployment: 0,
+              },
+              {
+                severity: 'sev2',
+                count: 2,
+                open: 0,
+                medianRecoverySeconds: 5400,
+                fromDeployment: 1,
+              },
+              {
+                severity: 'sev3',
+                count: 0,
+                open: 0,
+                medianRecoverySeconds: null,
+                fromDeployment: 0,
+              },
+              {
+                severity: 'sev4',
+                count: 0,
+                open: 0,
+                medianRecoverySeconds: null,
+                fromDeployment: 0,
+              },
+            ],
+            open: [incident()],
+          },
+        }),
+      ),
+      http.patch('*/api/v1/projects/:id/incidents/:incidentId', async ({ request }) => {
+        patches.push(await request.json());
+        return HttpResponse.json({ data: incident({ status: 'resolved' }) });
+      }),
+    );
+    renderWithProviders(<App />, { route });
+
+    const alarm = await screen.findByRole('region', {
+      name: 'Open incident: Card payments return 500',
+    });
+    expect(alarm).toHaveTextContent('No deployment is linked yet.');
+
+    const table = screen.getByRole('table', { name: 'At a glance, last 30 days' });
+    const sev2 = within(table).getByRole('row', { name: /SEV2/ });
+    expect(sev2).toHaveTextContent('SEV2201h 30m1 of 2');
+
+    await userEvent.click(within(alarm).getByRole('button', { name: 'Link a deployment' }));
+    await userEvent.selectOptions(
+      within(alarm).getByLabelText('Caused by deployment'),
+      deployment().id,
+    );
+    await userEvent.click(within(alarm).getByRole('button', { name: 'Mark resolved' }));
+    await waitFor(() => expect(patches).toHaveLength(2));
+    expect(patches[0]).toEqual({ causedByDeploymentId: deployment().id });
+    expect(patches[1]).toEqual({ resolvedAt: expect.any(String) });
+  });
+
   it('filters by environment, pages through results, and clears the filters', async () => {
     mockProjectAndDeployments();
     const requested = [];

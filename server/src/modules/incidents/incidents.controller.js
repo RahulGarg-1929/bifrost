@@ -2,6 +2,7 @@ import {
   createIncident,
   deleteIncident,
   findIncident,
+  incidentSummary,
   listIncidents,
   updateIncident,
 } from './incidents.service.js';
@@ -28,4 +29,8 @@ export async function remove(req, res) {
   const incident = await findIncident(req.project, req.valid.params.incidentId);
   await deleteIncident(incident);
   res.status(204).end();
+}
+
+export async function summary(req, res) {
+  res.json({ data: await incidentSummary(req.project) });
 }
