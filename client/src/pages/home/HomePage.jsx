@@ -120,14 +120,14 @@ export function HomePage() {
         {/* A real screenshot of the demo dashboard. Width and height stop the layout jumping
             while it loads; lazy loading keeps it off the critical path on phones. */}
         <div className="mx-auto max-w-6xl px-4">
-          <figure className="overflow-hidden rounded-lg border border-line">
+          <figure className="overflow-hidden rounded-xl border border-line-strong shadow-raised">
             <img
               src="/dashboard-preview.webp"
               width="1600"
               height="1000"
               loading="lazy"
               decoding="async"
-              alt="The Storefront Web dashboard in the demo: a Medium DORA level, each metric on the Low to Elite scale, and what to focus on next."
+              alt="The Storefront Web dashboard in the demo: a Medium DORA level on a gauge, what to focus on next, and each metric on the Low to Elite scale with its trend."
               className="h-auto w-full"
             />
           </figure>

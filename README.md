@@ -12,7 +12,7 @@ how often you break things, compared with the previous period.
 Render's free plan, so the first request after a quiet spell can take up to a minute while the
 service wakes up.
 
-![Bifrost dashboard: Storefront Web, production, last 30 days. Each DORA metric sits on the Low-to-Elite scale, and a panel names what stands out](docs/screenshots/dashboard.png)
+![Bifrost dashboard: Storefront Web, production, last 30 days. A gauge shows the overall DORA level, a panel names the metric to focus on next, and each metric sits on the Low-to-Elite scale with its trend](docs/screenshots/dashboard.png)
 
 ### Highlights
 
@@ -20,7 +20,12 @@ service wakes up.
   time and rework rate over 30 or 90 days, compared with the period before. Each rated metric gets
   an Elite, High, Medium or Low level against the DORA 2024 benchmarks, drawn as a bullet graph
   on the Low-to-Elite scale. The weakest one is flagged as the thing to focus on next, with what
-  the next level takes ("1 fewer failed deployment out of 67 would make it High").
+  the next level takes ("1 fewer failed deployment out of 67 would make it High"). A gauge shows
+  the overall level, and each metric has a trend line in 5- or 10-day steps, with gaps where
+  there was no data rather than an invented zero.
+- **Every project at a glance.** The projects page shows each project's level, its weakest
+  metric, 30 days of deployment activity, the last deployment and any open incident, all
+  computed from real data (a project with no deployments says so instead of getting a level).
 - **What stands out.** A few plain rules look for patterns behind the numbers (a weekday that
   fails more, changes that waited over a day failing more, one recovery that took most of the
   time) and stay quiet when there are too few deployments to tell a pattern from luck.
@@ -33,7 +38,7 @@ service wakes up.
   ingest API, like any other team's pipeline would.
 - **Shipped like a production service.** Deploys only after CI is green, a `/readyz` health check
   that pings the database, a non-root Docker image, and hashed assets cached for a year.
-- **407 tests** across the shared package, the API (against a real in-memory MongoDB) and the
+- **420 tests** across the shared package, the API (against a real in-memory MongoDB) and the
   React client, run with lint, format check and a Docker smoke test on every push.
 - **Built partly with Frigga's Code0.** The login and the dashboard were built with Code0; five
   activities are documented in [docs/CODE0.md](docs/CODE0.md).
@@ -42,9 +47,11 @@ service wakes up.
 <summary>More screenshots</summary>
 
 ![The front page](docs/screenshots/landing.png)
+![All projects, each with its level, activity and last deployment](docs/screenshots/projects.png)
 ![The deployments list](docs/screenshots/deployments.png)
 ![The incidents list](docs/screenshots/incidents.png)
 ![The dashboard on a phone](docs/screenshots/mobile-dashboard.png)
+![The sign-in screen](docs/screenshots/login.png)
 
 </details>
 
@@ -126,7 +133,7 @@ saying so. Create your own account to try everything.
 ## Tech stack
 
 - **Server:** Node.js 24, Express 5, Mongoose 9, Zod, pino, helmet
-- **Client:** React 19, Vite, React Router, TanStack Query, Tailwind CSS
+- **Client:** React 19, Vite, React Router, TanStack Query, Tailwind CSS, Lucide icons
 - **Database:** MongoDB 8.0 (Atlas free cluster in production)
 - **Testing:** Vitest everywhere, Supertest with an in-memory MongoDB, Testing Library with MSW
 - **Delivery:** Docker multi-stage build, docker compose, GitHub Actions
@@ -222,6 +229,7 @@ Another user's project answers 404, not 403, so ids cannot be probed.
 | Method | Path                          | Body                                                                        | Success                   |
 | ------ | ----------------------------- | --------------------------------------------------------------------------- | ------------------------- |
 | GET    | `/api/v1/projects`            | none                                                                        | 200 `{ data: [project] }` |
+| GET    | `/api/v1/projects/overview`   | none                                                                        | 200 `{ data: [summary] }` |
 | POST   | `/api/v1/projects`            | `{ name, slug?, description?, repoUrl?, environments? }`                    | 201 `{ data: project }`   |
 | GET    | `/api/v1/projects/:projectId` | none                                                                        | 200 `{ data: project }`   |
 | PATCH  | `/api/v1/projects/:projectId` | any of the create fields or `publicBadge`; `null` clears description or URL | 200 `{ data: project }`   |
@@ -229,6 +237,9 @@ Another user's project answers 404, not 403, so ids cannot be probed.
 
 A project is `{ id, name, slug, description, repoUrl, environments, publicBadge, createdAt,
 updatedAt }`.
+A summary is one project's last 30 days in production (or its last environment):
+`{ projectId, environment, days, level, constraint, deployments, series, lastDeployment,
+openIncidents }`, where `level` is `null` until the project has a deployment.
 The slug is derived from the name when it is not sent ("Checkout API" becomes `checkout-api`) and
 is unique per user (409 on the `slug` field otherwise). Environments default to
 `["staging", "production"]`.
@@ -296,7 +307,8 @@ Metrics are per project and per environment, because [DORA](https://dora.dev/gui
 measures one application at a time. `environment` defaults to `production` (or the project's last
 environment if it has no `production`). The window is `days` whole UTC days ending tonight, and
 the response also has the same metrics for the `days` before that, so the dashboard can show the
-trend. `series` has one `{ date, deployments, failed }` entry per day for the chart, and
+trend. `trend` splits the window into 5-day steps (10-day steps for 90 days) with the metrics of
+each step, for the trend lines. `series` has one `{ date, deployments, failed }` entry per day for the chart, and
 `insights` lists findings (`{ id, tone, title, detail }`) from the rules in
 `server/src/modules/metrics/insights.js`.
 
@@ -439,7 +451,7 @@ npm test -w server       # API tests against an in-memory MongoDB
 npm test -w client       # React tests with a mocked network
 ```
 
-407 tests: 85 in the shared package, 192 for the API and 130 for the client.
+420 tests: 85 in the shared package, 196 for the API and 139 for the client.
 
 Server tests drive the real Express app with Supertest against a real (in-memory) MongoDB, so they
 check HTTP responses and database behaviour together. Client tests render real components and
@@ -481,7 +493,8 @@ mock the API at the network level with MSW. Details, manual checks and the bug l
 - **Deletes are not transactional.** Transactions need a replica set. Deletes remove children
   first, so a delete that stops half way leaves the parent in place and can simply be retried.
 - **Metrics are computed in the app, not in MongoDB.** Fine for hundreds of deployments per
-  project; at much larger volumes the counting would move into an aggregation pipeline.
+  project; at much larger volumes the counting would move into an aggregation pipeline. The
+  projects overview computes each project in turn, which suits a handful of projects per user.
 - **Days are UTC days.** The daily chart buckets by UTC date, not the viewer's time zone. For a
   viewer in India (UTC+05:30) each bar runs from 05:30 to 05:30 IST, so a deploy at 02:00 IST
   shows on the previous day's bar.
@@ -506,12 +519,17 @@ mock the API at the network level with MSW. Details, manual checks and the bug l
   Docker and CI), the whole API, the projects, deployments, incidents and settings pages with the
   shared UI kit, the deployment setup, and later polish (the front page, performance levels,
   caching, the demo account guard and the README badge), and the redesign: the "night bridge" theme
-  and logo, the Low-to-Elite level rulers and the "What stands out" insights. Each change went
+  and logo, the Low-to-Elite level rulers and the "What stands out" insights, then a second design
+  pass: the sidebar, the UI kit's tooltips, toasts and skeletons, the projects overview, the
+  dashboard's gauge, focus panel and trend lines, the deployments and incidents timelines, the
+  settings page layout and the split sign-in screen (which wraps the Code0-built form without
+  changing it). Each change went
   through a pull request with CI, and those commits carry a `Co-Authored-By: Claude` trailer, so
   `git log` shows exactly who wrote what. For the redesign it also made small edits to the
   Code0-built dashboard and login files, each in its own commit: colour class names moved to theme
-  tokens, one `days` prop, the line that places the insights panel, and a wrapper so the chart's
-  screen-reader table stays hidden. Their logic is unchanged.
+  tokens, one `days` prop, the line that places the insights panel, a wrapper so the chart's
+  screen-reader table stays hidden, and in the second pass the classes that style the 30/90-day
+  switch plus one `trend` prop. Their logic is unchanged.
 
 ## License
 
