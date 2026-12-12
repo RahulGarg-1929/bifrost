@@ -3,7 +3,7 @@ import { cx } from '../ui/cx.js';
 /**
  * A small trend line: one point per step, evenly spaced, scaled between the lowest and
  * highest value. A step with no data (null) breaks the line instead of pretending to be
- * zero. The last point gets a dot in `dotClass`. Decorative: give the numbers in text too.
+ * zero; the break is bridged with a faint dashed line. The last point gets a dot in `dotClass`. Decorative: give the numbers in text too.
  */
 export function Sparkline({ values, dotClass = 'bg-fg', className }) {
   const known = values.filter((value) => value !== null && value !== undefined);
@@ -37,6 +37,26 @@ export function Sparkline({ values, dotClass = 'bg-fg', className }) {
         preserveAspectRatio="none"
         className="absolute inset-0 size-full overflow-visible"
       >
+        {/* A gap is bridged by a faint dashed line, so it reads as "no data here" rather than
+            as a line that stopped drawing. */}
+        {runs.slice(1).map((run, index) => {
+          const from = runs[index].at(-1);
+          const to = run[0];
+          return (
+            <line
+              key={`gap-${to.index}`}
+              x1={x(from.index)}
+              y1={y(from.value)}
+              x2={x(to.index)}
+              y2={y(to.value)}
+              stroke="currentColor"
+              strokeWidth="1"
+              strokeDasharray="2 3"
+              vectorEffect="non-scaling-stroke"
+              className="text-fg-faint/60"
+            />
+          );
+        })}
         {runs.map((run) =>
           run.length === 1 ? null : (
             <polyline

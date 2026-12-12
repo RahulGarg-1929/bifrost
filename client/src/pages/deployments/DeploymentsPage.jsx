@@ -69,7 +69,9 @@ export function DeploymentsPage() {
         <RecordDeploymentForm project={project} onDone={() => setIsRecording(false)} />
       )}
 
-      <div className="mb-4 grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
+      {/* A compact filter bar: each select's "All ..." option already names it, so the
+          labels are for screen readers only. */}
+      <div className="mb-4 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap [&_label]:sr-only [&>div>div]:mt-0">
         <SelectField
           label="Environment"
           value={filters.environment}
@@ -91,7 +93,6 @@ export function DeploymentsPage() {
           <Button
             variant="ghost"
             size="sm"
-            className="mb-0.5"
             onClick={() => updateParams({ environment: '', status: '', page: 1 })}
           >
             Clear filters

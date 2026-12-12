@@ -59,8 +59,12 @@
   --color-warn: var(--color-level-medium);
   --color-caution: oklch(0.76 0.15 52);
 
-  /* Bars in charts that are not a level or a status: successful deployments. */
-  --color-series: oklch(0.62 0.06 258);
+  /*
+   * Bars in charts that are not a level or a status: successful deployments. A quiet
+   * navy-grey, so it never reads as a level (a blue here looked like Elite) and failures,
+   * in the Low red, are what the eye finds first.
+   */
+  --color-series: oklch(0.55 0.035 264);
 
   /* The app frame (sidebar, top bar) sits a step below the page, so content reads as raised. */
   --color-frame: oklch(0.165 0.038 264);

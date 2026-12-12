@@ -20,15 +20,13 @@ export function InsightsPanel({ insights }) {
 
   return (
     <Card as="section" aria-labelledby={headingId}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id={headingId} className="flex items-center gap-2 font-semibold">
-          <Lightbulb aria-hidden="true" className="size-4 text-fg-subtle" />
-          What stands out
-        </h3>
-        <p className="text-xs text-fg-subtle">
-          Simple rules, shown only with enough deployments to tell a pattern from luck.
-        </p>
-      </div>
+      <h3 id={headingId} className="flex items-center gap-2 font-semibold">
+        <Lightbulb aria-hidden="true" className="size-4 text-fg-subtle" />
+        What stands out
+      </h3>
+      <p className="mt-1 text-xs text-fg-faint">
+        Simple rules, shown only with enough deployments to tell a pattern from luck.
+      </p>
 
       {insights.length === 0 ? (
         <p className="mt-3 text-sm text-fg-muted">
@@ -36,14 +34,13 @@ export function InsightsPanel({ insights }) {
           enough to call.
         </p>
       ) : (
-        <ul className={cx('mt-4 grid gap-3', insights.length > 1 && 'md:grid-cols-2')}>
+        // Rows on the card itself, split by hairlines: a boxed tile inside a boxed card was
+        // one frame too many.
+        <ul className="mt-3 divide-y divide-line-subtle border-t border-line-subtle">
           {insights.map((insight) => {
             const tone = TONES[insight.tone] ?? TONES.risk;
             return (
-              <li
-                key={insight.id}
-                className="flex gap-3 rounded-lg border border-line-subtle bg-frame/50 p-3.5"
-              >
+              <li key={insight.id} className="flex gap-3 pt-3.5 pb-0.5 [&:not(:last-child)]:pb-3.5">
                 <span
                   aria-hidden="true"
                   className={cx(
@@ -53,7 +50,7 @@ export function InsightsPanel({ insights }) {
                 >
                   <tone.Icon className="size-3.5" />
                 </span>
-                <div>
+                <div className="min-w-0">
                   <p className="text-sm font-medium text-fg">
                     <span className="sr-only">{tone.label}: </span>
                     {insight.title}

@@ -49,8 +49,9 @@ function Trend({ metricKey, trend, level }) {
 }
 
 /**
- * A bullet graph (Stephen Few) for one metric: the four levels as bands, the level the
- * metric is in drawn at full strength, and a marker where its value sits. Decorative: the
+ * A bullet graph (Stephen Few) for one metric: the four levels as bands on a neutral track,
+ * only the level the metric is in drawn in its colour, and a marker where its value sits.
+ * (Faded level colours over navy turned muddy maroon and olive, so the others stay grey.) Decorative: the
  * row it is in states the level and value in words.
  */
 function LevelRuler({ position, level }) {
@@ -60,7 +61,7 @@ function LevelRuler({ position, level }) {
         {SCALE.map((step) => (
           <div
             key={step.level}
-            className={cx('flex-1 rounded-[1px]', step.band, step.level !== level && 'opacity-25')}
+            className={cx('flex-1 rounded-[1px]', step.level === level ? step.band : 'bg-line')}
           />
         ))}
       </div>

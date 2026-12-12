@@ -44,14 +44,20 @@ export function DeploymentRow({ projectId, deployment }) {
         <Td>
           <span className="flex items-center gap-2 whitespace-nowrap">
             <StatusDot tone={STATUS_DOTS[deployment.status]} />
-            <span className="text-fg-secondary">{STATUS_LABELS[deployment.status]}</span>
-            {deployment.isHotfix && <Badge tone="indigo">Hotfix</Badge>}
+            {/* Most deployments succeed: those stay quiet so the failures stand out. */}
+            <span
+              className={deployment.status === 'success' ? 'text-fg-subtle' : 'font-medium text-fg'}
+            >
+              {STATUS_LABELS[deployment.status]}
+            </span>
+            {/* Neutral: blue is the Elite level everywhere else in the app. */}
+            {deployment.isHotfix && <Badge tone="slate">Hotfix</Badge>}
           </span>
         </Td>
         <Td>
           {deployment.commitSha ? (
             <span className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-md border border-line bg-canvas/60 px-1.5 py-0.5 font-mono text-xs text-fg-secondary">
+              <span className="inline-flex items-center gap-1 font-mono text-xs text-fg-secondary">
                 <GitCommitHorizontal aria-hidden="true" className="size-3.5 text-fg-faint" />
                 {shortSha(deployment.commitSha)}
               </span>
@@ -65,11 +71,7 @@ export function DeploymentRow({ projectId, deployment }) {
             <span className="text-fg-faint">—</span>
           )}
         </Td>
-        <Td className="hidden sm:table-cell">
-          <span className="rounded-md border border-line px-1.5 py-0.5 font-mono text-[11px] text-fg-subtle">
-            {deployment.environment}
-          </span>
-        </Td>
+        <Td className="hidden text-fg-subtle sm:table-cell">{deployment.environment}</Td>
         <Td className="whitespace-nowrap">
           <Tooltip content={formatRelative(deployment.deployedAt)}>
             <time
@@ -94,6 +96,7 @@ export function DeploymentRow({ projectId, deployment }) {
           <Button
             variant="ghost"
             size="sm"
+            className="h-7!"
             aria-expanded={isOpen}
             aria-controls={detailsId}
             onClick={() => setIsOpen((open) => !open)}

@@ -41,7 +41,7 @@ export function Th({ className, children }) {
 /** A table cell with the standard padding. */
 export function Td({ className, children, ...props }) {
   return (
-    <td className={cx('px-4 py-2.5 first:pl-5 last:pr-5', className)} {...props}>
+    <td className={cx('px-4 py-2 first:pl-5 last:pr-5', className)} {...props}>
       {children}
     </td>
   );
@@ -77,7 +77,7 @@ export function SkeletonRows({ rows = 6, columns }) {
   return Array.from({ length: rows }, (_, row) => (
     <tr key={row} className="border-t border-line-subtle">
       {Array.from({ length: columns }, (_, column) => (
-        <td key={column} className="px-4 py-3.5 first:pl-5">
+        <td key={column} className="px-4 py-3 first:pl-5">
           <span
             aria-hidden="true"
             className="skeleton block h-3.5"

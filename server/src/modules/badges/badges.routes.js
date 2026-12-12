@@ -13,14 +13,15 @@ import { getProjectMetrics } from '../metrics/metrics.service.js';
 import { Project } from '../projects/project.model.js';
 import { renderBadge } from './badgeSvg.js';
 
-// The same colours as the dashboard's levels (Tailwind indigo, emerald, amber, red 600-700),
-// dark enough for white text.
+// The app's own level colours (the --color-level-* tokens in client/src/index.css, in sRGB),
+// with dark text on them as in the app, so a README badge looks like a piece of Bifrost.
+// Dark navy text on each is 6.8:1 (Low) or more.
 const COLORS = {
-  elite: '#4f46e5',
-  high: '#047857',
-  medium: '#b45309',
-  low: '#b91c1c',
-  none: '#94a3b8',
+  elite: '#71bfff',
+  high: '#69d98d',
+  medium: '#f9bb51',
+  low: '#fd736d',
+  none: '#7d8699',
 };
 
 const BADGE_DAYS = 30;
