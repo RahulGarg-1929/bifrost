@@ -36,6 +36,10 @@ async function projectOverview(project) {
     days: OVERVIEW_DAYS,
     level: profile?.overall ?? null,
     constraint: profile?.constraint ?? null,
+    // Every metric's value and level, for the projects table; the same numbers as the
+    // project's dashboard over the same window.
+    metrics: metrics.metrics,
+    levels: profile?.levels ?? null,
     deployments,
     series: metrics.series,
     lastDeployment: lastDeployment && {

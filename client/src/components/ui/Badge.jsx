@@ -6,6 +6,7 @@ const TONES = {
   amber: 'bg-warn/10 text-warn ring-warn/30',
   orange: 'bg-caution/10 text-caution ring-caution/30',
   indigo: 'bg-link/10 text-link ring-link/30',
+  violet: 'bg-hotfix/12 text-hotfix ring-hotfix/30',
   slate: 'bg-muted text-fg-secondary ring-line-strong',
 };
 

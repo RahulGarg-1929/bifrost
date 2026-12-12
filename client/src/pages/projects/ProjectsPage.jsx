@@ -1,10 +1,14 @@
-import { DORA_BENCHMARKS } from '@bifrost/shared';
+import { DORA_BENCHMARKS, DORA_LEVEL_LABELS, DORA_LEVELS, nextLevelGap } from '@bifrost/shared';
 import { ArrowUpRight, FolderPlus, Layers, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useProjects, useProjectsOverview } from '../../api/projects.js';
 import { ActivityBars } from '../../components/charts/ActivityBars.jsx';
 import { LevelPill } from '../../components/LevelPill.jsx';
+import { LEVEL_STYLES } from '../../components/levels.js';
+import { cx } from '../../components/ui/cx.js';
+import { describeLevelGap } from '../dashboard/levelGap.js';
+import { METRIC_CARDS } from '../dashboard/metricCards.js';
 import {
   Alert,
   Button,
@@ -84,9 +88,10 @@ export function ProjectsPage() {
       {projects?.length > 0 && (
         <>
           {overview && <Totals overview={overview} />}
-          <ul className="grid gap-4 md:grid-cols-2">
+          {overview && <ClosestToNextLevel projects={projects} overview={overview} />}
+          <ul className="space-y-3">
             {projects.map((project) => (
-              <li key={project.id} className="animate-enter">
+              <li key={project.id} className="animate-unfold">
                 <ProjectCard project={project} overview={overviewOf(project.id)} />
               </li>
             ))}
@@ -124,7 +129,9 @@ function Total({ label, hint, value, tone = 'text-fg' }) {
         {label}
         {hint && <span className="text-fg-faint"> · {hint}</span>}
       </dt>
-      <dd className={`mt-1 text-2xl font-semibold tracking-tight tabular-nums ${tone}`}>{value}</dd>
+      <dd className={`mt-1 font-display text-2xl font-bold tracking-tight tabular-nums ${tone}`}>
+        {value}
+      </dd>
     </div>
   );
 }
@@ -133,17 +140,27 @@ function ProjectCard({ project, overview }) {
   return (
     <Link
       to={`/projects/${project.id}`}
-      className="group relative flex h-full flex-col rounded-xl border border-line bg-surface p-5 shadow-card transition-[border-color,background-color,translate,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-line-strong hover:bg-subtle hover:shadow-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link"
+      className={cx(
+        'group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface p-5 pl-6 shadow-card transition-[border-color,background-color,translate,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-line-strong hover:bg-subtle hover:shadow-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link',
+        // A strip down the left edge in the project's level colour.
+        'before:absolute before:inset-y-0 before:left-0 before:w-1',
+        overview?.level ? EDGE[overview.level] : 'before:bg-line',
+      )}
     >
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="grid size-9 shrink-0 place-items-center rounded-lg border border-line-strong bg-gradient-to-b from-muted to-subtle text-sm font-semibold text-fg-secondary uppercase"
+          className={cx(
+            'grid size-9 shrink-0 place-items-center rounded-xl font-display text-sm font-bold uppercase',
+            overview?.level
+              ? cx(LEVEL_STYLES[overview.level].bg, 'text-canvas')
+              : 'border border-line-strong bg-muted text-fg-secondary',
+          )}
         >
           {project.name.trim().charAt(0)}
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="truncate font-semibold text-fg">{project.name}</h2>
+          <h2 className="truncate font-display text-base font-bold text-fg">{project.name}</h2>
           <p className="truncate font-mono text-xs text-fg-faint">{project.slug}</p>
         </div>
         {overview?.level ? (
@@ -186,12 +203,98 @@ function ProjectCard({ project, overview }) {
   );
 }
 
+// The level colour as a strip down a project's left edge. Full class names, for Tailwind.
+const EDGE = {
+  low: 'before:bg-level-low',
+  medium: 'before:bg-level-medium',
+  high: 'before:bg-level-high',
+  elite: 'before:bg-level-elite',
+};
+
+// The four rated metrics side by side, each with its level in its colour.
+function MetricCells({ metrics, levels }) {
+  return (
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
+      {METRIC_CARDS.filter((card) => DORA_BENCHMARKS[card.key]).map((card) => {
+        const level = levels[card.key];
+        return (
+          <div key={card.key} className="flex flex-col">
+            <dt className="order-2 text-[11px] text-fg-faint">{DORA_BENCHMARKS[card.key].label}</dt>
+            <dd className="order-1 flex items-baseline gap-1.5">
+              <span className="font-display text-[15px] font-bold tracking-tight text-fg">
+                {card.format(card.value(metrics[card.key]))}
+              </span>
+              {level && (
+                <span className={cx('text-[11px] font-semibold', LEVEL_STYLES[level].text)}>
+                  {DORA_LEVEL_LABELS[level]}
+                </span>
+              )}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+/**
+ * The cheapest win across all projects: the one whose weakest metric is nearest the next
+ * level, phrased as a count where it can be ("1 fewer failed deployment out of 55 would make
+ * it Elite"). Ranked by how few deployments it takes; median-based gaps come after those.
+ */
+function ClosestToNextLevel({ projects, overview }) {
+  const candidates = overview
+    .filter((entry) => entry.level && entry.level !== 'elite' && entry.metrics)
+    .map((entry) => {
+      const gap = nextLevelGap(entry.constraint, entry.metrics[entry.constraint], entry.days);
+      const cost = gap?.count ?? Number.POSITIVE_INFINITY;
+      return { entry, gap, cost };
+    })
+    .filter(({ gap }) => gap)
+    .sort(
+      (a, b) =>
+        a.cost - b.cost || DORA_LEVELS.indexOf(a.entry.level) - DORA_LEVELS.indexOf(b.entry.level),
+    );
+  const best = candidates[0];
+  if (!best) return null;
+  const project = projects.find((p) => p.id === best.entry.projectId);
+  if (!project) return null;
+  const sentence = describeLevelGap(
+    best.entry.constraint,
+    best.entry.metrics[best.entry.constraint],
+    best.entry.days,
+  );
+
+  return (
+    <aside
+      aria-label="Closest to the next level"
+      className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-gradient-to-r from-level-high/10 to-transparent px-5 py-4"
+    >
+      <p className="font-display text-sm font-bold text-fg">Closest to the next level</p>
+      <p className="text-sm text-fg-secondary">
+        <Link to={`/projects/${project.id}`} className="font-semibold text-fg hover:underline">
+          {project.name}
+        </Link>
+        : {sentence.replace(/ would make it /, ' would take it to ').replace(/\.$/, '')} on{' '}
+        {DORA_BENCHMARKS[best.entry.constraint].label.toLowerCase()}.
+      </p>
+    </aside>
+  );
+}
+
 function Health({ overview }) {
   const { lastDeployment } = overview;
 
   return (
     <div className="mt-5 flex-1">
-      <ActivityBars series={overview.series} />
+      <div className="grid gap-x-6 gap-y-4 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] md:items-end">
+        {overview.metrics && overview.levels ? (
+          <MetricCells metrics={overview.metrics} levels={overview.levels} />
+        ) : (
+          <span />
+        )}
+        <ActivityBars series={overview.series} />
+      </div>
       <p className="mt-2 flex flex-wrap justify-between gap-x-4 text-xs text-fg-subtle">
         <span>
           <span className="font-medium text-fg-secondary tabular-nums">{overview.deployments}</span>{' '}

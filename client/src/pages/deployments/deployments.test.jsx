@@ -253,6 +253,66 @@ describe('Deployment details', () => {
     expect(await within(notifications).findByText('Deployment deleted')).toBeInTheDocument();
   });
 
+  it('tells the change story of a deployment that caused an incident', async () => {
+    mockProject();
+    server.use(
+      http.get('*/api/v1/projects/:id/deployments', () =>
+        HttpResponse.json(page([deployment({ causedIncidents: 1 })])),
+      ),
+      http.get('*/api/v1/projects/:id/deployments/:deploymentId/story', () =>
+        HttpResponse.json({
+          data: {
+            failed: true,
+            incidents: [
+              {
+                id: 'i1',
+                title: 'Broken layout on Safari',
+                severity: 'sev3',
+                startedAt: '2026-12-10T11:32:00.000Z',
+                resolvedAt: '2026-12-10T12:56:00.000Z',
+              },
+            ],
+            recoverySeconds: 84 * 60,
+            fixedBy: {
+              id: 'd2',
+              commitSha: 'c9a7caa1234',
+              deployedAt: '2026-12-10T12:40:00.000Z',
+              isHotfix: true,
+            },
+          },
+        }),
+      ),
+    );
+    renderWithProviders(<App />, { route });
+
+    expect(await screen.findByText('Caused an incident')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Details' }));
+    const story = (await screen.findByRole('heading', { name: 'Change story' })).nextElementSibling;
+    const steps = within(story)
+      .getAllByRole('listitem')
+      .map((item) => item.textContent);
+    expect(steps).toEqual([
+      expect.stringMatching(/^Committed/),
+      '3h 20m lead time',
+      expect.stringMatching(/^Deployed/),
+      '12m later',
+      expect.stringMatching(/^Incident opened.*SEV3 · Broken layout on Safari$/),
+      'hotfix c9a7caa',
+      expect.stringMatching(/^Recovered.*1h 24m to recover$/),
+    ]);
+  });
+
+  it('says when a deployment shipped cleanly', async () => {
+    mockProject();
+    server.use(
+      http.get('*/api/v1/projects/:id/deployments', () => HttpResponse.json(page([deployment()]))),
+    );
+    renderWithProviders(<App />, { route });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Details' }));
+    expect(await screen.findByText('No incident linked. Shipped cleanly.')).toBeInTheDocument();
+  });
+
   it('goes back a page, and clears every filter at once', async () => {
     mockProject();
     const requested = [];

@@ -20,6 +20,12 @@ export const handlers = [
   ),
   http.get('*/api/v1/projects', () => HttpResponse.json({ data: [] })),
   http.get('*/api/v1/projects/overview', () => HttpResponse.json({ data: [] })),
+  // An opened deployment row asks what happened next; by default, nothing went wrong.
+  http.get('*/api/v1/projects/:id/deployments/:deploymentId/story', () =>
+    HttpResponse.json({
+      data: { failed: false, incidents: [], recoverySeconds: null, fixedBy: null },
+    }),
+  ),
   http.post('*/api/v1/auth/logout', () => new HttpResponse(null, { status: 204 })),
 ];
 
