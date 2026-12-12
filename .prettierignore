@@ -2,3 +2,6 @@ dist
 coverage
 node_modules
 package-lock.json
+
+# Code0 task records (written by the Code0 VS Code extension, not hand-formatted)
+.code0
