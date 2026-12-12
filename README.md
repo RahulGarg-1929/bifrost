@@ -12,14 +12,18 @@ how often you break things, compared with the previous period.
 Render's free plan, so the first request after a quiet spell can take up to a minute while the
 service wakes up.
 
-![Bifrost dashboard: Checkout API, production, last 30 days](docs/screenshots/dashboard.png)
+![Bifrost dashboard: Storefront Web, production, last 30 days. Each DORA metric sits on the Low-to-Elite scale, and a panel names what stands out](docs/screenshots/dashboard.png)
 
 ### Highlights
 
 - **All five DORA metrics, rated.** Deployment frequency, lead time, change fail rate, recovery
   time and rework rate over 30 or 90 days, compared with the period before. Each rated metric gets
-  an Elite, High, Medium or Low level against the DORA 2024 benchmarks, and the weakest one is
-  flagged as the thing to focus on next.
+  an Elite, High, Medium or Low level against the DORA 2024 benchmarks, drawn as a bullet graph
+  on the Low-to-Elite scale. The weakest one is flagged as the thing to focus on next, with what
+  the next level takes ("1 fewer failed deployment out of 67 would make it High").
+- **What stands out.** A few plain rules look for patterns behind the numbers (a weekday that
+  fails more, changes that waited over a day failing more, one recovery that took most of the
+  time) and stay quiet when there are too few deployments to tell a pattern from luck.
 - **A live DORA badge for your README.** Opt in per project and paste one line of Markdown;
   the badge shows the current level, never the numbers.
 - **One step in any CI pipeline.** Deployments arrive through a per-project API key (stored only
@@ -29,7 +33,7 @@ service wakes up.
   ingest API, like any other team's pipeline would.
 - **Shipped like a production service.** Deploys only after CI is green, a `/readyz` health check
   that pings the database, a non-root Docker image, and hashed assets cached for a year.
-- **384 tests** across the shared package, the API (against a real in-memory MongoDB) and the
+- **406 tests** across the shared package, the API (against a real in-memory MongoDB) and the
   React client, run with lint, format check and a Docker smoke test on every push.
 - **Built partly with Frigga's Code0.** The login and the dashboard were built with Code0; five
   activities are documented in [docs/CODE0.md](docs/CODE0.md).
@@ -292,7 +296,9 @@ Metrics are per project and per environment, because [DORA](https://dora.dev/gui
 measures one application at a time. `environment` defaults to `production` (or the project's last
 environment if it has no `production`). The window is `days` whole UTC days ending tonight, and
 the response also has the same metrics for the `days` before that, so the dashboard can show the
-trend. `series` has one `{ date, deployments, failed }` entry per day for the chart.
+trend. `series` has one `{ date, deployments, failed }` entry per day for the chart, and
+`insights` lists findings (`{ id, tone, title, detail }`) from the rules in
+`server/src/modules/metrics/insights.js`.
 
 | Metric                          | How Bifrost measures it                                                                                                                                                   |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -318,7 +324,9 @@ exactly one level:
 | Failed deployment recovery time | < 1 hour   | < 1 day     | < 1 week    | 1 week or more  |
 
 The overall level is the weakest rated metric, shown as the one to focus on next. Rework rate is
-newer and the report gives no levels for it, so it is not rated.
+newer and the report gives no levels for it, so it is not rated. On the dashboard each level takes
+a quarter of a ruler, and a value sits between its level's two cut-offs on a log scale for times
+and frequencies and a straight scale for rates (`levelPosition` in the same file).
 
 ### DORA level badge
 
@@ -431,7 +439,7 @@ npm test -w server       # API tests against an in-memory MongoDB
 npm test -w client       # React tests with a mocked network
 ```
 
-384 tests: 77 in the shared package, 185 for the API and 122 for the client.
+406 tests: 85 in the shared package, 192 for the API and 129 for the client.
 
 Server tests drive the real Express app with Supertest against a real (in-memory) MongoDB, so they
 check HTTP responses and database behaviour together. Client tests render real components and
@@ -454,6 +462,12 @@ mock the API at the network level with MSW. Details, manual checks and the bug l
   `keep-warm.yml` pings `/healthz` every 10 minutes (the trade-offs are written in the file).
   Hashed assets are cached for a year and everything else is revalidated, so a deploy is visible
   at once.
+- **Insights are rules, not a language model.** Every number in a finding has to be exact,
+  reproducible and testable. Each rule needs minimum sample sizes (5 deployments per group, 4
+  failures in the group it blames) before it says anything.
+- **One theme file.** Components use semantic colour names (`bg-surface`, `text-fg-muted`), and
+  `client/src/index.css` defines them, so the look can change in one place. Colour is kept for
+  meaning: the four DORA levels are the rainbow's order, which is also the logo.
 - **A shared demo account that stays intact.** Visitors can explore and add data, but destructive
   actions are refused on the server, not just hidden in the UI.
 
@@ -477,6 +491,8 @@ mock the API at the network level with MSW. Details, manual checks and the bug l
 - **A deployment can count in both lead time and fail rate.** Lead time includes every
   successful deployment with a commit time, even one an incident later blames: it measures how
   fast changes ship, and the fail rate measures whether they hold up.
+- **Insights are heuristics.** A rule can still miss a pattern or, rarely, report a chance one;
+  the thresholds are named constants at the top of `insights.js`. Weekdays are UTC days.
 - **A CI retry never updates a deployment.** Resending an `externalId` returns the first record
   unchanged; corrections (for example marking a rollback) are made from the UI.
 
@@ -489,9 +505,13 @@ mock the API at the network level with MSW. Details, manual checks and the bug l
 - **Claude Code (Anthropic):** wrote the project scaffold (tooling, server core, client shell,
   Docker and CI), the whole API, the projects, deployments, incidents and settings pages with the
   shared UI kit, the deployment setup, and later polish (the front page, performance levels,
-  caching, the demo account guard and the README badge). Each change went through a pull request
+  caching, the demo account guard and the README badge), and the redesign: the "night bridge"
+  theme and logo, the Low-to-Elite level rulers and the "What stands out" insights. Each change
+  went through a pull request
   with CI, and those commits carry a `Co-Authored-By: Claude` trailer, so `git log` shows exactly
-  who wrote what.
+  who wrote what. For the redesign it also made small edits to the Code0-built dashboard and login
+  files, each in its own commit: colour class names moved to theme tokens, one `days` prop, and
+  the line that places the insights panel. Their logic is unchanged.
 
 ## License
 

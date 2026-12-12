@@ -75,7 +75,7 @@ export const PROOF_POINTS = [
   },
   {
     title: 'Gated by CI',
-    body: 'Lint, 300+ tests against a real in-memory MongoDB, and a Docker smoke test must pass before anything goes live.',
+    body: 'Lint, 400 tests against a real in-memory MongoDB, and a Docker smoke test must pass before anything goes live.',
   },
   {
     title: 'One container',
