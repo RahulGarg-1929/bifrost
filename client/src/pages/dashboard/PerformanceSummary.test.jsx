@@ -33,8 +33,9 @@ describe('PerformanceSummary', () => {
     expect(
       within(levelOf('Failed deployment recovery time')).getByText('Elite'),
     ).toBeInTheDocument();
+    expect(summary).toHaveTextContent('Focus next');
     expect(summary).toHaveTextContent(
-      'Focus next: Change fail rate. To reach High, keep failed deployments to 10% or less.',
+      'Change fail rate' + 'To reach High, keep failed deployments to 10% or less.',
     );
     // 7 of 67 failed; High allows 6 of 67.
     expect(summary).toHaveTextContent('1 fewer failed deployment out of 67 would make it High.');
@@ -44,6 +45,33 @@ describe('PerformanceSummary', () => {
     render(<PerformanceSummary metrics={metrics()} days={30} />);
     expect(levelOf('Change fail rate')).toHaveTextContent('10.5% Medium');
     expect(levelOf('Deployment frequency')).toHaveTextContent('15.6 / week Elite');
+  });
+
+  it('draws each metric through the window, with the values in text', () => {
+    const point = (perWeek, rate) => ({
+      from: '2026-12-01T00:00:00.000Z',
+      to: '2026-12-06T00:00:00.000Z',
+      metrics: metrics({
+        deploymentFrequency: { total: 10, perWeek },
+        changeFailRate: { rate, failed: 1, total: 10 },
+      }),
+    });
+    render(
+      <PerformanceSummary
+        metrics={metrics()}
+        days={30}
+        trend={[point(14, 0.2), point(16.8, null), point(18.2, 0.1)]}
+      />,
+    );
+
+    expect(screen.getByText('Trend, 5-day steps')).toBeInTheDocument();
+    expect(levelOf('Deployment frequency')).toHaveTextContent(
+      'Trend, oldest first: 14.0 / week, 16.8 / week, 18.2 / week',
+    );
+    // A step with no deployments has no rate: it is a gap, not 0%.
+    expect(levelOf('Change fail rate')).toHaveTextContent(
+      'Trend, oldest first: 20.0%, No data, 10.0%',
+    );
   });
 
   it('says how much faster a median must be when lead time is the constraint', () => {

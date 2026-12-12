@@ -1,12 +1,13 @@
+import { Lightbulb, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { useId } from 'react';
 import { Card } from '../../components/ui/index.js';
 import { cx } from '../../components/ui/cx.js';
 
 // A risk is worth acting on; good news is worth knowing. The word is in the list too
-// (visually hidden), so the meaning never rests on the dot's colour alone.
+// (visually hidden), so the meaning never rests on the icon's colour alone.
 const TONES = {
-  risk: { dot: 'bg-warn', label: 'Risk' },
-  good: { dot: 'bg-ok', label: 'Good' },
+  risk: { Icon: TriangleAlert, chip: 'bg-warn/12 text-warn ring-warn/30', label: 'Risk' },
+  good: { Icon: ShieldCheck, chip: 'bg-ok/12 text-ok ring-ok/30', label: 'Good' },
 };
 
 /**
@@ -20,7 +21,8 @@ export function InsightsPanel({ insights }) {
   return (
     <Card as="section" aria-labelledby={headingId}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id={headingId} className="font-semibold">
+        <h3 id={headingId} className="flex items-center gap-2 font-semibold">
+          <Lightbulb aria-hidden="true" className="size-4 text-fg-subtle" />
           What stands out
         </h3>
         <p className="text-xs text-fg-subtle">
@@ -34,22 +36,33 @@ export function InsightsPanel({ insights }) {
           enough to call.
         </p>
       ) : (
-        <ul className="mt-3 divide-y divide-line-subtle">
-          {insights.map((insight) => (
-            <li key={insight.id} className="flex gap-3 py-3 first:pt-1 last:pb-0">
-              <span
-                aria-hidden="true"
-                className={cx('mt-1.5 h-2 w-2 shrink-0 rounded-full', TONES[insight.tone]?.dot)}
-              />
-              <div>
-                <p className="text-sm font-medium text-fg">
-                  <span className="sr-only">{TONES[insight.tone]?.label}: </span>
-                  {insight.title}
-                </p>
-                <p className="mt-0.5 text-sm text-fg-muted">{insight.detail}</p>
-              </div>
-            </li>
-          ))}
+        <ul className={cx('mt-4 grid gap-3', insights.length > 1 && 'md:grid-cols-2')}>
+          {insights.map((insight) => {
+            const tone = TONES[insight.tone] ?? TONES.risk;
+            return (
+              <li
+                key={insight.id}
+                className="flex gap-3 rounded-lg border border-line-subtle bg-frame/50 p-3.5"
+              >
+                <span
+                  aria-hidden="true"
+                  className={cx(
+                    'grid size-7 shrink-0 place-items-center rounded-md ring-1 ring-inset',
+                    tone.chip,
+                  )}
+                >
+                  <tone.Icon className="size-3.5" />
+                </span>
+                <div>
+                  <p className="text-sm font-medium text-fg">
+                    <span className="sr-only">{tone.label}: </span>
+                    {insight.title}
+                  </p>
+                  <p className="mt-0.5 text-sm text-fg-subtle">{insight.detail}</p>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </Card>

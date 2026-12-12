@@ -80,6 +80,17 @@ describe('GET /projects/:projectId/metrics', () => {
     expect(data.series.reduce((sum, day) => sum + day.deployments, 0)).toBe(4);
     // Four deployments are too few for any insight rule to call a pattern.
     expect(data.insights).toEqual([]);
+
+    // The trend steps through the window 5 days at a time, oldest first, and its points add
+    // up to the whole window.
+    expect(data.trend).toHaveLength(6);
+    expect(data.trend[0].from).toBe(data.window.from);
+    expect(data.trend.at(-1).to).toBe(data.window.to);
+    expect(
+      data.trend.reduce((sum, point) => sum + point.metrics.deploymentFrequency.total, 0),
+    ).toBe(4);
+    // Day -1's failed deploy lands in the newest step: one of one failed there.
+    expect(data.trend.at(-1).metrics.changeFailRate).toEqual({ rate: 1, failed: 1, total: 1 });
   });
 
   it('returns nulls rather than zeros when there is no data', async () => {
@@ -96,6 +107,8 @@ describe('GET /projects/:projectId/metrics', () => {
     expect(res.body.data).toMatchObject({ days: 90, environment: 'staging' });
     expect(res.body.data.metrics.deploymentFrequency.total).toBe(1);
     expect(res.body.data.series).toHaveLength(90);
+    // 10-day steps over 90 days.
+    expect(res.body.data.trend).toHaveLength(9);
   });
 
   it('uses whole UTC days that end tonight', async () => {

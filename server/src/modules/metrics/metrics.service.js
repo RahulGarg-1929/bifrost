@@ -17,6 +17,32 @@ function windowsEndingToday(days, now = new Date()) {
   return { to, from, previousFrom };
 }
 
+// Trend lines step through the window in equal parts: 5 days at a time over 30 days (6
+// points), 10 days over 90 (9 points). Shorter steps would leave too few deployments in each
+// to say anything; longer ones would hide the shape.
+function trendStepDays(days) {
+  return days <= 30 ? 5 : 10;
+}
+
+/**
+ * The same metrics worked out for each step of the window, oldest first, for the small
+ * trend lines on the dashboard. Each point is { from, to, metrics }.
+ */
+function trendOf(input, { from, to, days }) {
+  const stepMs = trendStepDays(days) * DAY_MS;
+  const points = [];
+  for (let start = from.getTime(); start < to.getTime(); start += stepMs) {
+    const pointFrom = new Date(start);
+    const pointTo = new Date(Math.min(start + stepMs, to.getTime()));
+    points.push({
+      from: pointFrom,
+      to: pointTo,
+      metrics: computeDoraMetrics({ ...input, from: pointFrom, to: pointTo }),
+    });
+  }
+  return points;
+}
+
 /**
  * DORA metrics for one environment of a project, for the last `days` days and for the
  * `days` before that, so the dashboard can show whether things are getting better.
@@ -62,6 +88,7 @@ export async function getProjectMetrics(project, { days, environment }) {
     metrics: computeDoraMetrics({ ...input, from, to }),
     previous: computeDoraMetrics({ ...input, from: previousFrom, to: from }),
     series: dailySeries({ ...input, from, to }),
+    trend: trendOf(input, { from, to, days }),
     insights: findInsights({ ...input, from, to }),
   };
 }
