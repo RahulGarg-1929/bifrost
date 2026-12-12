@@ -385,7 +385,15 @@ mock the API at the network level with MSW. Details, manual checks and the bug l
   first, so a delete that stops half way leaves the parent in place and can simply be retried.
 - **Metrics are computed in the app, not in MongoDB.** Fine for hundreds of deployments per
   project; at much larger volumes the counting would move into an aggregation pipeline.
-- **Days are UTC days.** The daily chart buckets by UTC date, not the viewer's time zone.
+- **Days are UTC days.** The daily chart buckets by UTC date, not the viewer's time zone. For a
+  viewer in India (UTC+05:30) each bar runs from 05:30 to 05:30 IST, so a deploy at 02:00 IST
+  shows on the previous day's bar.
+- **The comparison window is not frozen.** The previous window is recalculated on every request,
+  so its recovery time and fail rate can still change when a later deployment fixes one of its
+  failures or an incident is linked after the fact.
+- **A deployment can count in both lead time and fail rate.** Lead time includes every
+  successful deployment with a commit time, even one an incident later blames: it measures how
+  fast changes ship, and the fail rate measures whether they hold up.
 - **A CI retry never updates a deployment.** Resending an `externalId` returns the first record
   unchanged; corrections (for example marking a rollback) are made from the UI.
 
