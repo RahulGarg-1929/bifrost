@@ -1,5 +1,6 @@
 import { createProjectSchema, projectParamsSchema, updateProjectSchema } from '@bifrost/shared';
 import { Router } from 'express';
+import { protectDemo } from '../../middleware/protectDemo.js';
 import { requireUser } from '../../middleware/requireUser.js';
 import { validate } from '../../middleware/validate.js';
 import { apiKeysRouter } from '../apiKeys/apiKeys.routes.js';
@@ -21,8 +22,8 @@ projectsRouter.post('/', validate({ body: createProjectSchema }), create);
 // see :projectId from the parent path.
 const projectRouter = Router({ mergeParams: true });
 projectRouter.get('/', show);
-projectRouter.patch('/', validate({ body: updateProjectSchema }), update);
-projectRouter.delete('/', remove);
+projectRouter.patch('/', protectDemo, validate({ body: updateProjectSchema }), update);
+projectRouter.delete('/', protectDemo, remove);
 projectRouter.use('/api-keys', apiKeysRouter);
 projectRouter.use('/deployments', deploymentsRouter);
 projectRouter.use('/incidents', incidentsRouter);
