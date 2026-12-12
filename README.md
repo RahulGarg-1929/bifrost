@@ -33,7 +33,7 @@ service wakes up.
   ingest API, like any other team's pipeline would.
 - **Shipped like a production service.** Deploys only after CI is green, a `/readyz` health check
   that pings the database, a non-root Docker image, and hashed assets cached for a year.
-- **406 tests** across the shared package, the API (against a real in-memory MongoDB) and the
+- **407 tests** across the shared package, the API (against a real in-memory MongoDB) and the
   React client, run with lint, format check and a Docker smoke test on every push.
 - **Built partly with Frigga's Code0.** The login and the dashboard were built with Code0; five
   activities are documented in [docs/CODE0.md](docs/CODE0.md).
@@ -439,7 +439,7 @@ npm test -w server       # API tests against an in-memory MongoDB
 npm test -w client       # React tests with a mocked network
 ```
 
-406 tests: 85 in the shared package, 192 for the API and 129 for the client.
+407 tests: 85 in the shared package, 192 for the API and 130 for the client.
 
 Server tests drive the real Express app with Supertest against a real (in-memory) MongoDB, so they
 check HTTP responses and database behaviour together. Client tests render real components and
@@ -510,7 +510,8 @@ mock the API at the network level with MSW. Details, manual checks and the bug l
   through a pull request with CI, and those commits carry a `Co-Authored-By: Claude` trailer, so
   `git log` shows exactly who wrote what. For the redesign it also made small edits to the
   Code0-built dashboard and login files, each in its own commit: colour class names moved to theme
-  tokens, one `days` prop, and the line that places the insights panel. Their logic is unchanged.
+  tokens, one `days` prop, the line that places the insights panel, and a wrapper so the chart's
+  screen-reader table stays hidden. Their logic is unchanged.
 
 ## License
 

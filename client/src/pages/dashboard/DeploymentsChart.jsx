@@ -81,25 +81,28 @@ export function DeploymentsChart({ series, days }) {
 
       <p className="mt-3 text-xs text-fg-subtle">Days are in UTC.</p>
 
-      <table className="sr-only">
-        <caption>Deployments per day, last {days} days. Days are in UTC.</caption>
-        <thead>
-          <tr>
-            <th scope="col">Date</th>
-            <th scope="col">Deployments</th>
-            <th scope="col">Failed</th>
-          </tr>
-        </thead>
-        <tbody>
-          {series.map((day) => (
-            <tr key={day.date}>
-              <th scope="row">{formatDay(day.date)}</th>
-              <td>{day.deployments}</td>
-              <td>{day.failed}</td>
+      {/* sr-only goes on a wrapper: a table ignores the 1px size and would stretch the page. */}
+      <div className="sr-only">
+        <table>
+          <caption>Deployments per day, last {days} days. Days are in UTC.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Deployments</th>
+              <th scope="col">Failed</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {series.map((day) => (
+              <tr key={day.date}>
+                <th scope="row">{formatDay(day.date)}</th>
+                <td>{day.deployments}</td>
+                <td>{day.failed}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Card>
   );
 }

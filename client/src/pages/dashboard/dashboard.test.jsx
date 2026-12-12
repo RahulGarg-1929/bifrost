@@ -336,6 +336,17 @@ describe('Dashboard chart', () => {
 
     expect(screen.getByText('Days are in UTC.')).toBeInTheDocument();
   });
+
+  it('hides the table in a wrapper, since sr-only on a table leaves it full size', async () => {
+    mockProject();
+    mockMetrics(() => HttpResponse.json(metricsResponse()));
+    renderWithProviders(<App />, { route });
+
+    const table = await screen.findByRole('table', { name: /Deployments per day/ });
+    // A table ignores width and height, so sr-only on it still stretched the page.
+    expect(table).not.toHaveClass('sr-only');
+    expect(table.parentElement).toHaveClass('sr-only');
+  });
 });
 
 describe('Dashboard states', () => {
