@@ -1,0 +1,89 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { PerformanceSummary } from './PerformanceSummary.jsx';
+
+const HOUR = 3600;
+
+const metrics = (overrides = {}) => ({
+  deploymentFrequency: { total: 67, perWeek: 15.6 },
+  changeLeadTime: { medianSeconds: 6 * HOUR, sampleSize: 64 },
+  changeFailRate: { rate: 0.105, failed: 7, total: 67 },
+  failedDeploymentRecoveryTime: { medianSeconds: 52 * 60, recovered: 7, unresolved: 0 },
+  deploymentReworkRate: { rate: 0.075, rework: 5, total: 67 },
+  ...overrides,
+});
+
+// The list item for one metric, in the list of levels (the explainer table repeats the names).
+const levelOf = (metricLabel) =>
+  within(screen.getByRole('list', { name: 'Level of each metric' }))
+    .getByText(metricLabel)
+    .closest('li');
+
+describe('PerformanceSummary', () => {
+  it('shows the overall level, each metric level and what to work on next', () => {
+    render(<PerformanceSummary metrics={metrics()} />);
+
+    const summary = screen.getByRole('region', { name: 'DORA performance level' });
+    // 10.5% of deployments failing is medium, and the weakest metric sets the overall level.
+    expect(within(summary).getAllByText('Medium')[0]).toBeInTheDocument();
+    expect(within(levelOf('Deployment frequency')).getByText('Elite')).toBeInTheDocument();
+    expect(within(levelOf('Change lead time')).getByText('Elite')).toBeInTheDocument();
+    expect(within(levelOf('Change fail rate')).getByText('Medium')).toBeInTheDocument();
+    expect(
+      within(levelOf('Failed deployment recovery time')).getByText('Elite'),
+    ).toBeInTheDocument();
+    expect(summary).toHaveTextContent(
+      'Focus next: Change fail rate. To reach High, keep failed deployments to 10% or less.',
+    );
+  });
+
+  it('says so when every rated metric is elite', () => {
+    render(<PerformanceSummary metrics={metrics({ changeFailRate: { rate: 0.03 } })} />);
+    expect(screen.getByText('Every rated metric is at the elite level.')).toBeInTheDocument();
+    expect(screen.queryByText(/Focus next/)).toBeNull();
+  });
+
+  it('shows No data for a metric that cannot be rated, without lowering the level', () => {
+    render(
+      <PerformanceSummary
+        metrics={metrics({
+          changeFailRate: { rate: 0.03 },
+          failedDeploymentRecoveryTime: { medianSeconds: null, recovered: 0, unresolved: 0 },
+        })}
+      />,
+    );
+    expect(
+      within(levelOf('Failed deployment recovery time')).getByText('No data'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Every rated metric is at the elite level.')).toBeInTheDocument();
+  });
+
+  it('renders nothing when no metric can be rated', () => {
+    const { container } = render(
+      <PerformanceSummary
+        metrics={{
+          deploymentFrequency: { perWeek: null },
+          changeLeadTime: { medianSeconds: null },
+          changeFailRate: { rate: null },
+          failedDeploymentRecoveryTime: { medianSeconds: null },
+        }}
+      />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('explains the cut-offs on request', async () => {
+    const user = userEvent.setup();
+    render(<PerformanceSummary metrics={metrics()} />);
+
+    await user.click(screen.getByText('How levels are worked out'));
+    const table = screen.getByRole('table', { name: 'What each DORA level takes' });
+    const row = within(table).getByRole('row', { name: /Change fail rate/ });
+    expect(row).toHaveTextContent('Keep failed deployments to 5% or less');
+    expect(screen.getByRole('link', { name: '2024 DORA report' })).toHaveAttribute(
+      'target',
+      '_blank',
+    );
+  });
+});
