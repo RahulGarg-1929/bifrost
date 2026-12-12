@@ -1,0 +1,4 @@
+# Check files out with LF line endings on every platform. Git for Windows
+# defaults to core.autocrlf=true, which would turn them into CRLF, and then
+# `npm run format:check` (Prettier's endOfLine is "lf") reports every file.
+* text=auto eol=lf
