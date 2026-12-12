@@ -1,6 +1,9 @@
 import { DORA_BENCHMARKS, DORA_LEVEL_LABELS, doraProfile, levelPosition } from '@bifrost/shared';
+import { Target, Trophy } from 'lucide-react';
 import { useId } from 'react';
-import { Card } from '../../components/ui/index.js';
+import { LevelGauge } from '../../components/charts/LevelGauge.jsx';
+import { Sparkline } from '../../components/charts/Sparkline.jsx';
+import { LEVEL_STYLES } from '../../components/levels.js';
 import { cx } from '../../components/ui/cx.js';
 import { describeLevelGap } from './levelGap.js';
 import { METRIC_CARDS } from './metricCards.js';
@@ -23,8 +26,27 @@ const formatValue = (key, metric) => {
   return card.format(card.value(metric));
 };
 
-// The metric name, its value and its level, one above the other, for the left column.
-const RULER_COLUMNS = 'sm:grid-cols-[18rem_1fr]';
+// Name, value and level | the ruler | the trend line (from lg up; under the ruler before).
+const ROW_COLUMNS = 'sm:grid-cols-[19.5rem_1fr] lg:grid-cols-[19.5rem_1fr_8rem]';
+
+/**
+ * The metric through the window, one point per step, with the step values in text for
+ * screen readers. Times and rates are plotted as they are, so for those a falling line is
+ * an improvement; the dot at the end takes the metric's current level colour.
+ */
+function Trend({ metricKey, trend, level }) {
+  const card = METRIC_CARDS.find((c) => c.key === metricKey);
+  const values = trend.map((point) => card.value(point.metrics[metricKey]));
+
+  return (
+    <div className="sm:col-span-2 lg:col-span-1">
+      <Sparkline values={values} dotClass={level ? LEVEL_STYLES[level].bg : 'bg-fg-faint'} />
+      <span className="sr-only">
+        Trend, oldest first: {values.map((value) => card.format(value)).join(', ')}
+      </span>
+    </div>
+  );
+}
 
 /**
  * A bullet graph (Stephen Few) for one metric: the four levels as bands, the level the
@@ -50,78 +72,133 @@ function LevelRuler({ position, level }) {
   );
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /**
- * Where this window's metrics sit against the DORA benchmarks: an overall level, each rated
- * metric placed on the Low-to-Elite scale, and the one to work on next (the weakest) with
- * what it would take. The rules live in @bifrost/shared (doraLevels.js); this component only
- * shows them.
+ * Where this window's metrics sit against the DORA benchmarks: an overall level on a gauge,
+ * the one metric to work on next (the weakest) with what it would take, then each rated
+ * metric on the Low-to-Elite scale with its trend through the window. The rules live in
+ * @bifrost/shared (doraLevels.js); this component only shows them.
  */
-export function PerformanceSummary({ metrics, days }) {
+export function PerformanceSummary({ metrics, days, trend = [] }) {
   const headingId = useId();
   const { levels, overall, constraint, next } = doraProfile(metrics);
   if (!overall) return null;
 
   const gap = next && describeLevelGap(constraint, metrics[constraint], days);
+  const stepDays = trend.length
+    ? Math.round((new Date(trend[0].to) - new Date(trend[0].from)) / DAY_MS)
+    : null;
 
   return (
-    <Card as="section" aria-labelledby={headingId}>
-      <div className="flex flex-wrap items-start justify-between gap-x-10 gap-y-4">
-        <div>
-          <h3 id={headingId} className="text-sm font-medium text-fg-muted">
-            DORA performance level
-          </h3>
-          <p className={cx('mt-1 text-3xl font-semibold tracking-tight', TEXT[overall])}>
-            {DORA_LEVEL_LABELS[overall]}
-          </p>
-          <p className="mt-1 text-sm text-fg-subtle">
-            Set by the weakest of the four rated metrics.
-          </p>
+    <section
+      aria-labelledby={headingId}
+      className="overflow-hidden rounded-xl border border-line bg-surface shadow-card"
+    >
+      <div className="grid border-b border-line-subtle lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <div className="flex items-center gap-6 p-6">
+          <LevelGauge
+            level={overall}
+            position={levelPosition(constraint, metrics[constraint])}
+            className="w-32 shrink-0 sm:w-40"
+          />
+          <div className="min-w-0">
+            <h3 id={headingId} className="text-[13px] font-medium text-fg-subtle">
+              DORA performance level
+            </h3>
+            <p
+              className={cx(
+                'mt-0.5 text-4xl leading-none font-semibold tracking-[-0.03em] sm:text-5xl',
+                TEXT[overall],
+              )}
+            >
+              {DORA_LEVEL_LABELS[overall]}
+            </p>
+            <p className="mt-2 text-sm text-fg-subtle">
+              Set by the weakest of the four rated metrics
+              {days ? `, over the last ${days} days` : ''}.
+            </p>
+          </div>
         </div>
-        <div className="max-w-md border-l-2 border-line-strong pl-4 text-sm text-fg-secondary">
+
+        <div className="border-t border-line-subtle bg-frame/40 p-6 lg:border-t-0 lg:border-l">
           {next ? (
-            <>
-              <p>
-                <span className="font-medium text-fg">
-                  Focus next: {DORA_BENCHMARKS[constraint].label}.
-                </span>{' '}
-                To reach {DORA_LEVEL_LABELS[next.level]}, {next.goal}.
-              </p>
-              {gap && <p className="mt-1 text-fg-muted">{gap}</p>}
-            </>
+            <div className="flex gap-3.5">
+              <span
+                className={cx(
+                  'grid size-9 shrink-0 place-items-center rounded-lg ring-1 ring-inset',
+                  LEVEL_STYLES[next.level].soft,
+                  LEVEL_STYLES[next.level].text,
+                )}
+              >
+                <Target aria-hidden="true" className="size-4.5" />
+              </span>
+              <div className="min-w-0 text-sm">
+                <p className="text-[13px] font-medium text-fg-subtle">Focus next</p>
+                <p className="mt-0.5 text-base font-semibold text-fg">
+                  {DORA_BENCHMARKS[constraint].label}
+                </p>
+                <p className="mt-1.5 text-fg-secondary">
+                  To reach{' '}
+                  <span className={cx('font-medium', TEXT[next.level])}>
+                    {DORA_LEVEL_LABELS[next.level]}
+                  </span>
+                  , {next.goal}.
+                </p>
+                {gap && <p className="mt-1 text-fg-subtle">{gap}</p>}
+              </div>
+            </div>
           ) : (
-            <p className="font-medium text-fg">Every rated metric is at the elite level.</p>
+            <div className="flex items-center gap-3.5">
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-level-elite/12 text-level-elite ring-1 ring-level-elite/30 ring-inset">
+                <Trophy aria-hidden="true" className="size-4.5" />
+              </span>
+              <p className="text-sm font-medium text-fg">
+                Every rated metric is at the elite level.
+              </p>
+            </div>
           )}
         </div>
       </div>
 
-      <div className="mt-6">
-        {/* Level names over the four quarters of the rulers below. */}
-        <div aria-hidden="true" className={cx('hidden gap-x-6 sm:grid', RULER_COLUMNS)}>
+      <div className="px-6 pt-5 pb-2">
+        {/* Level names over the four quarters of the rulers, and the trend column's title. */}
+        <div aria-hidden="true" className={cx('hidden gap-x-8 pb-1 sm:grid', ROW_COLUMNS)}>
           <span />
-          <div className="grid grid-cols-4 gap-0.5 text-xs font-medium">
+          <div className="grid grid-cols-4 gap-0.5 text-[11px] font-medium">
             {SCALE.map((step) => (
               <span key={step.level} className={step.text}>
                 {DORA_LEVEL_LABELS[step.level]}
               </span>
             ))}
           </div>
+          {stepDays && (
+            <span className="hidden text-[11px] text-fg-faint lg:block">
+              Trend, {stepDays}-day steps
+            </span>
+          )}
         </div>
 
         <ul aria-label="Level of each metric" className="divide-y divide-line-subtle">
           {Object.entries(DORA_BENCHMARKS).map(([key, benchmark]) => {
             const level = levels[key];
             const position = levelPosition(key, metrics[key]);
+            const isFocus = key === constraint && next;
             return (
-              <li key={key} className={cx('grid items-center gap-x-6 gap-y-2 py-3', RULER_COLUMNS)}>
+              <li key={key} className={cx('grid items-center gap-x-8 gap-y-2 py-3.5', ROW_COLUMNS)}>
                 <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className={cx(key === constraint && next ? 'text-fg' : 'text-fg-muted')}>
+                  <span
+                    className={cx('flex items-center gap-2', isFocus ? 'text-fg' : 'text-fg-muted')}
+                  >
                     {benchmark.label}
                   </span>
                   <span className="shrink-0 text-right">
                     {level ? (
                       <>
-                        <span className="text-fg-secondary">{formatValue(key, metrics[key])}</span>{' '}
-                        <span className={cx('font-medium', TEXT[level])}>
+                        <span className="font-medium text-fg">
+                          {formatValue(key, metrics[key])}
+                        </span>{' '}
+                        <span className={cx('text-xs font-semibold', TEXT[level])}>
                           {DORA_LEVEL_LABELS[level]}
                         </span>
                       </>
@@ -135,14 +212,15 @@ export function PerformanceSummary({ metrics, days }) {
                 ) : (
                   <LevelRuler position={position} level={level} />
                 )}
+                {trend.length > 0 && <Trend metricKey={key} trend={trend} level={level} />}
               </li>
             );
           })}
         </ul>
       </div>
 
-      <details className="mt-3 text-sm text-fg-muted">
-        <summary className="cursor-pointer font-medium text-link hover:underline">
+      <details className="border-t border-line-subtle px-6 py-4 text-sm text-fg-muted">
+        <summary className="cursor-pointer text-[13px] font-medium text-fg-subtle transition-colors hover:text-fg">
           How levels are worked out
         </summary>
         <div className="mt-3 overflow-x-auto">
@@ -186,6 +264,6 @@ export function PerformanceSummary({ metrics, days }) {
           is not rated: the report gives no levels for it.
         </p>
       </details>
-    </Card>
+    </section>
   );
 }

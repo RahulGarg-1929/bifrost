@@ -71,10 +71,14 @@ export function DashboardPage() {
         </h2>
         <div className="flex flex-wrap items-end gap-4">
           <div>
-            <p id={windowLabelId} className="text-sm font-medium text-fg-secondary">
+            <p id={windowLabelId} className="text-[13px] font-medium text-fg-muted">
               Window
             </p>
-            <div role="group" aria-labelledby={windowLabelId} className="mt-1 flex gap-1">
+            <div
+              role="group"
+              aria-labelledby={windowLabelId}
+              className="mt-1 flex h-9 items-center gap-0.5 rounded-lg border border-line-strong bg-frame p-0.5 [&>button]:h-7 [&>button]:px-3 [&>button]:text-[13px] [&>button[aria-pressed=false]]:border-transparent [&>button[aria-pressed=false]]:bg-transparent [&>button[aria-pressed=false]]:shadow-none"
+            >
               {METRIC_WINDOWS.map((option) => (
                 <Button
                   key={option}
@@ -127,7 +131,7 @@ export function DashboardPage() {
             </Card>
           ) : (
             <>
-              <PerformanceSummary metrics={data.metrics} days={data.days} />
+              <PerformanceSummary metrics={data.metrics} days={data.days} trend={data.trend} />
               <InsightsPanel insights={data.insights} />
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
                 {METRIC_CARDS.map((card, index) => (
