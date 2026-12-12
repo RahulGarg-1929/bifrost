@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { ToastProvider } from '../components/ui/index.js';
 
 // Renders UI with the same providers as the real app: a fresh query cache per test
 // (no retries, so error states show immediately) and an in-memory router.
@@ -13,7 +14,9 @@ export function renderWithProviders(ui, { route = '/' } = {}) {
     queryClient,
     ...render(
       <QueryClientProvider client={queryClient}>
-        <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+        <MemoryRouter initialEntries={[route]}>
+          <ToastProvider>{ui}</ToastProvider>
+        </MemoryRouter>
       </QueryClientProvider>,
     ),
   };

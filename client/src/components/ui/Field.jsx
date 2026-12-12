@@ -1,17 +1,18 @@
+import { ChevronDown } from 'lucide-react';
 import { useId } from 'react';
 import { cx } from './cx.js';
 
 const CONTROL =
-  'block w-full rounded-md border bg-canvas px-3 py-1.5 text-sm text-fg ' +
-  'placeholder:text-fg-faint focus:outline-2 focus:outline-offset-0 ' +
-  'disabled:cursor-not-allowed disabled:text-fg-subtle';
+  'block w-full rounded-md border bg-frame px-3 py-1.5 text-sm text-fg shadow-[inset_0_1px_2px_0_oklch(0_0_0/0.25)] ' +
+  'transition-[border-color,box-shadow] duration-150 placeholder:text-fg-faint ' +
+  'focus:outline-none focus:ring-3 disabled:cursor-not-allowed disabled:text-fg-subtle';
 
 const controlClasses = (error) =>
   cx(
     CONTROL,
     error
-      ? 'border-bad/60 focus:outline-bad/50'
-      : 'border-line-strong focus:border-link focus:outline-link/40',
+      ? 'border-bad/60 focus:ring-bad/25'
+      : 'border-line-strong hover:border-fg-faint/70 focus:border-link focus:ring-link/20',
   );
 
 /**
@@ -59,7 +60,7 @@ export function TextField({ label, hint, error, className, multiline = false, ..
         multiline ? (
           <textarea rows={4} {...control} {...props} />
         ) : (
-          <input {...control} {...props} />
+          <input {...control} {...props} className={cx(control.className, 'h-9')} />
         )
       }
     </Field>
@@ -71,13 +72,24 @@ export function SelectField({ label, hint, error, className, options, ...props }
   return (
     <Field label={label} hint={hint} error={error} className={className}>
       {(control) => (
-        <select {...control} {...props}>
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        // The browser's own arrow is hidden (appearance-none) and drawn again in the theme.
+        <div className="relative">
+          <select
+            {...control}
+            {...props}
+            className={cx(control.className, 'h-9 cursor-pointer appearance-none pr-8')}
+          >
+            {options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-fg-subtle"
+          />
+        </div>
       )}
     </Field>
   );

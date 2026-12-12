@@ -1,3 +1,4 @@
+import { ArrowUpRight, LayoutDashboard, Rocket, Settings, Siren } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router';
 import { useProject } from '../../api/projects.js';
 import { Alert, Spinner } from '../../components/ui/index.js';
@@ -5,10 +6,10 @@ import { cx } from '../../components/ui/cx.js';
 
 // The tabs of a project. Each page reads the loaded project with useOutletContext().
 const TABS = [
-  { to: '', label: 'Dashboard', end: true },
-  { to: 'deployments', label: 'Deployments' },
-  { to: 'incidents', label: 'Incidents' },
-  { to: 'settings', label: 'Settings' },
+  { to: '', label: 'Dashboard', end: true, Icon: LayoutDashboard },
+  { to: 'deployments', label: 'Deployments', Icon: Rocket },
+  { to: 'incidents', label: 'Incidents', Icon: Siren },
+  { to: 'settings', label: 'Settings', Icon: Settings },
 ];
 
 export function ProjectLayout() {
@@ -44,45 +45,72 @@ export function ProjectLayout() {
   return (
     <>
       <title>{`${tab.label} · ${project.name} · Bifrost`}</title>
-      <nav aria-label="Breadcrumb" className="text-sm text-fg-subtle">
-        <Link to="/projects" className="hover:text-fg hover:underline">
+      <nav aria-label="Breadcrumb" className="text-[13px] text-fg-faint">
+        <Link to="/projects" className="transition-colors hover:text-fg-secondary">
           Projects
         </Link>
-        <span aria-hidden="true"> / </span>
-        <span className="font-mono">{project.slug}</span>
+        <span aria-hidden="true" className="mx-1.5">
+          /
+        </span>
+        <span className="font-mono text-fg-subtle">{project.slug}</span>
       </nav>
 
-      <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-fg">{project.name}</h1>
-        {project.repoUrl && (
-          <a
-            href={project.repoUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="text-sm text-link hover:underline"
-          >
-            Repository
-          </a>
-        )}
+      <div className="mt-2 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h1 className="text-[1.65rem] leading-tight font-semibold tracking-[-0.02em] text-fg">
+            {project.name}
+          </h1>
+          {project.description && (
+            <p className="mt-1 max-w-2xl text-sm text-fg-subtle">{project.description}</p>
+          )}
+        </div>
+        <div className="flex items-center gap-3">
+          <ul aria-label="Environments" className="flex flex-wrap gap-1.5">
+            {project.environments.map((environment) => (
+              <li
+                key={environment}
+                className="rounded-md border border-line bg-surface px-2 py-0.5 font-mono text-[11px] text-fg-subtle"
+              >
+                {environment}
+              </li>
+            ))}
+          </ul>
+          {project.repoUrl && (
+            <a
+              href={project.repoUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-8 items-center gap-1 rounded-md border border-line-strong bg-subtle px-2.5 text-[13px] font-medium text-fg-secondary shadow-card transition-colors hover:bg-muted hover:text-fg"
+            >
+              Repository
+              <ArrowUpRight aria-hidden="true" className="size-3.5" />
+            </a>
+          )}
+        </div>
       </div>
 
       <nav
         aria-label="Project"
-        className="mt-4 mb-6 flex gap-1 overflow-x-auto border-b border-line"
+        className="mt-5 mb-7 flex gap-1 overflow-x-auto border-b border-line-subtle [scrollbar-width:none]"
       >
-        {TABS.map((tab) => (
+        {TABS.map(({ to, label, end, Icon }) => (
           <NavLink
-            key={tab.label}
-            to={tab.to}
-            end={tab.end}
+            key={label}
+            to={to}
+            end={end}
             className={({ isActive }) =>
               cx(
-                '-mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap',
-                isActive ? 'border-fg text-fg' : 'border-transparent text-fg-muted hover:text-fg',
+                'group relative flex shrink-0 items-center gap-2 px-3 pt-1.5 pb-3 text-[13px] font-medium whitespace-nowrap transition-colors duration-150',
+                // The active tab sits on a bright bar that covers the hairline underneath.
+                'after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:transition-colors',
+                isActive
+                  ? 'text-fg after:bg-fg'
+                  : 'text-fg-subtle after:bg-transparent hover:text-fg-secondary hover:after:bg-line-strong',
               )
             }
           >
-            {tab.label}
+            <Icon aria-hidden="true" className="size-4 opacity-80" />
+            {label}
           </NavLink>
         ))}
       </nav>

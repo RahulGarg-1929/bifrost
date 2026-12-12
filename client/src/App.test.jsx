@@ -20,7 +20,7 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'Projects' })).toBeInTheDocument();
     expect(await screen.findByText('API and database are ready')).toBeInTheDocument();
-    expect(screen.getByText('· commit abc1234')).toBeInTheDocument();
+    expect(screen.getByText('commit abc1234')).toBeInTheDocument();
   });
 
   it("shows the server's message when the API is not ready", async () => {
