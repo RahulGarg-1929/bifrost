@@ -11,6 +11,17 @@ import { METRIC_CARDS } from './metricCards.js';
 
 const DEFAULT_DAYS = METRIC_WINDOWS[0];
 
+// Five cards with no empty slot: on wide screens a six-column grid puts three cards on top
+// and two wider ones below; on two columns the fifth card takes the whole last row.
+// Full class names, so Tailwind finds them when it scans the source.
+const CARD_SPANS = [
+  'lg:col-span-2',
+  'lg:col-span-2',
+  'lg:col-span-2',
+  'lg:col-span-3',
+  'sm:col-span-2 lg:col-span-3',
+];
+
 /**
  * The five DORA metrics for one environment, compared with the window before, and a daily
  * chart of deployments. The window and environment live in the URL (?days=90&environment=
@@ -114,10 +125,11 @@ export function DashboardPage() {
             </Card>
           ) : (
             <>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {METRIC_CARDS.map((card) => (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+                {METRIC_CARDS.map((card, index) => (
                   <MetricCard
                     key={card.key}
+                    className={CARD_SPANS[index]}
                     card={card}
                     metric={data.metrics[card.key]}
                     previous={data.previous?.[card.key]}

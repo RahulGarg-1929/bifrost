@@ -14,14 +14,14 @@ const DIRECTIONS = {
  * One DORA metric: its value, the numbers behind it, and how it moved since the previous
  * window. A named region, so screen readers (and tests) can jump to it by its title.
  */
-export function MetricCard({ card, metric, previous, days }) {
+export function MetricCard({ card, metric, previous, days, className }) {
   const headingId = useId();
   const value = card.value(metric);
   const change = compareMetric(value, previous ? card.value(previous) : null, card);
   const direction = change && DIRECTIONS[change.direction];
 
   return (
-    <Card as="section" aria-labelledby={headingId}>
+    <Card as="section" aria-labelledby={headingId} className={className}>
       <h3 id={headingId} className="text-sm font-medium text-slate-600">
         {card.label}
       </h3>
