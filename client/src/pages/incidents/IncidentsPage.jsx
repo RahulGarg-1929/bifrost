@@ -1,10 +1,21 @@
-import { useState } from 'react';
+import { Plus, ShieldCheck } from 'lucide-react';
+import { Fragment, useState } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router';
 import { useIncidents } from '../../api/incidents.js';
 import { Pagination } from '../../components/Pagination.jsx';
-import { Alert, Button, Card, SelectField, Spinner } from '../../components/ui/index.js';
+import {
+  Alert,
+  Button,
+  Card,
+  DayRow,
+  SelectField,
+  SkeletonRows,
+  TableShell,
+  Th,
+} from '../../components/ui/index.js';
+import { localDay } from '../../lib/format.js';
 import { IncidentRow } from './IncidentRow.jsx';
-import { SEVERITY_OPTIONS, STATUS_FILTER_OPTIONS } from './labels.js';
+import { INCIDENT_COLUMNS, SEVERITY_OPTIONS, STATUS_FILTER_OPTIONS } from './labels.js';
 import { OpenIncidentForm } from './OpenIncidentForm.jsx';
 
 const PAGE_SIZE = 20;
@@ -43,25 +54,30 @@ export function IncidentsPage() {
         <h2 id="incidents-heading" className="text-lg font-semibold">
           Incidents
         </h2>
-        {!isOpening && <Button onClick={() => setIsOpening(true)}>Open incident</Button>}
+        {!isOpening && (
+          <Button onClick={() => setIsOpening(true)}>
+            <Plus aria-hidden="true" />
+            Open incident
+          </Button>
+        )}
       </div>
 
       {isOpening && <OpenIncidentForm project={project} onDone={() => setIsOpening(false)} />}
 
-      <div className="mb-4 flex flex-wrap gap-4">
+      <div className="mb-4 grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
         <SelectField
           label="Status"
           value={filters.status}
           options={STATUS_FILTER_OPTIONS}
           onChange={(event) => updateParams({ status: event.target.value, page: 1 })}
-          className="w-48"
+          className="sm:w-44"
         />
         <SelectField
           label="Severity"
           value={filters.severity}
           options={[{ value: '', label: 'All severities' }, ...SEVERITY_OPTIONS]}
           onChange={(event) => updateParams({ severity: event.target.value, page: 1 })}
-          className="w-48"
+          className="sm:w-44"
         />
         <SelectField
           label="Environment"
@@ -71,15 +87,19 @@ export function IncidentsPage() {
             ...project.environments.map((env) => ({ value: env, label: env })),
           ]}
           onChange={(event) => updateParams({ environment: event.target.value, page: 1 })}
-          className="w-48"
+          className="sm:w-44"
         />
+        {isFiltered && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mb-0.5"
+            onClick={() => updateParams({ status: '', severity: '', environment: '', page: 1 })}
+          >
+            Clear filters
+          </Button>
+        )}
       </div>
-
-      {isPending && (
-        <p role="status" className="flex items-center gap-2 text-sm text-fg-muted">
-          <Spinner /> Loading incidents...
-        </p>
-      )}
 
       {error && (
         <Alert tone="error" title="Could not load incidents">
@@ -88,11 +108,14 @@ export function IncidentsPage() {
       )}
 
       {data && incidents.length === 0 && (
-        <Card className="text-center">
-          <h3 className="font-semibold">
+        <Card className="flex flex-col items-center px-6 py-12 text-center">
+          <span className="grid size-11 place-items-center rounded-xl border border-line-strong bg-subtle text-ok shadow-card">
+            <ShieldCheck aria-hidden="true" className="size-5" />
+          </span>
+          <h3 className="mt-4 font-semibold text-fg">
             {isFiltered ? 'No incidents match these filters' : 'No incidents recorded'}
           </h3>
-          <p className="mt-1 text-sm text-fg-muted">
+          <p className="mt-1 max-w-sm text-sm text-fg-subtle">
             {isFiltered
               ? 'Try another status, severity or environment.'
               : 'When something breaks for users, open an incident and link the deployment that caused it.'}
@@ -100,38 +123,41 @@ export function IncidentsPage() {
         </Card>
       )}
 
-      {incidents.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-line bg-surface px-4">
-          <table className={`w-full text-left text-sm ${isPlaceholderData ? 'opacity-60' : ''}`}>
-            <thead className="text-xs text-fg-subtle">
-              <tr>
-                <th scope="col" className="py-3 pr-4 font-medium">
-                  Started
-                </th>
-                <th scope="col" className="py-3 pr-4 font-medium">
-                  Title
-                </th>
-                <th scope="col" className="py-3 pr-4 font-medium">
-                  Severity
-                </th>
-                <th scope="col" className="py-3 pr-4 font-medium">
-                  Environment
-                </th>
-                <th scope="col" className="py-3 pr-4 font-medium">
-                  Status
-                </th>
-                <th scope="col" className="py-3 font-medium">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {incidents.map((incident) => (
-                <IncidentRow key={incident.id} projectId={project.id} incident={incident} />
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {(isPending || incidents.length > 0) && (
+        <TableShell label="Incidents" isStale={isPlaceholderData}>
+          <thead>
+            <tr>
+              <Th>Started</Th>
+              <Th>Title</Th>
+              <Th>Severity</Th>
+              <Th className="hidden md:table-cell">Environment</Th>
+              <Th>Status</Th>
+              <Th>
+                <span className="sr-only">Actions</span>
+              </Th>
+            </tr>
+          </thead>
+          <tbody>
+            {isPending ? (
+              <SkeletonRows columns={INCIDENT_COLUMNS} />
+            ) : (
+              incidents.map((incident, index) => (
+                <Fragment key={incident.id}>
+                  {localDay(incident.startedAt) !==
+                    localDay(incidents[index - 1]?.startedAt ?? 0) && (
+                    <DayRow date={incident.startedAt} columns={INCIDENT_COLUMNS} />
+                  )}
+                  <IncidentRow projectId={project.id} incident={incident} />
+                </Fragment>
+              ))
+            )}
+          </tbody>
+        </TableShell>
+      )}
+      {isPending && (
+        <p role="status" className="sr-only">
+          Loading incidents...
+        </p>
       )}
 
       <Pagination

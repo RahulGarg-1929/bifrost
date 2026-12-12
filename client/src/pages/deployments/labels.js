@@ -8,6 +8,9 @@ export const STATUS_OPTIONS = DEPLOYMENT_STATUSES.map((status) => ({
   label: STATUS_LABELS[status],
 }));
 
+// Columns in the deployments table, for rows that span all of them.
+export const DEPLOYMENT_COLUMNS = 7;
+
 export const SOURCE_LABELS = { ci: 'CI', manual: 'Manual' };
 
 // The environment a form or filter starts on: production when the project has it (that is

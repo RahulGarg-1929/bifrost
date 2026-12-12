@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router';
+import { AuthLayout } from './components/AuthLayout.jsx';
 import { Layout } from './components/Layout.jsx';
 import { DashboardPage } from './pages/dashboard/DashboardPage.jsx';
 import { HomePage } from './pages/home/HomePage.jsx';
@@ -15,8 +16,10 @@ export function App() {
   return (
     <Routes>
       <Route index element={<HomePage />} />
-      <Route path="login" element={<LoginPage />} />
-      <Route path="register" element={<RegisterPage />} />
+      <Route element={<AuthLayout />}>
+        <Route path="login" element={<LoginPage />} />
+        <Route path="register" element={<RegisterPage />} />
+      </Route>
       <Route element={<Layout />}>
         <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:projectId" element={<ProjectLayout />}>

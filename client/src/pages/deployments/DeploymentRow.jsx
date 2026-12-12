@@ -1,10 +1,29 @@
+import { Bot, ChevronDown, GitCommitHorizontal, Hand } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useDeleteDeployment, useUpdateDeployment } from '../../api/deployments.js';
-import { Alert, Badge, Button, CheckboxField, SelectField } from '../../components/ui/index.js';
-import { formatDateTime, formatDuration, shortSha } from '../../lib/format.js';
-import { SOURCE_LABELS, STATUS_LABELS, STATUS_OPTIONS, STATUS_TONES } from './labels.js';
+import {
+  Alert,
+  Badge,
+  Button,
+  CheckboxField,
+  SelectField,
+  StatusDot,
+  Td,
+  Tooltip,
+  useToast,
+} from '../../components/ui/index.js';
+import { cx } from '../../components/ui/cx.js';
+import {
+  formatDateTime,
+  formatDuration,
+  formatRelative,
+  formatTime,
+  shortSha,
+} from '../../lib/format.js';
+import { DEPLOYMENT_COLUMNS, SOURCE_LABELS, STATUS_LABELS, STATUS_OPTIONS } from './labels.js';
 
-const COLUMNS = 7;
+const STATUS_DOTS = { success: 'ok', failed: 'bad', rolled_back: 'warn' };
+const SOURCE_ICONS = { ci: Bot, manual: Hand };
 
 /** One deployment in the table, with a details panel that opens underneath it. */
 export function DeploymentRow({ projectId, deployment }) {
@@ -13,21 +32,62 @@ export function DeploymentRow({ projectId, deployment }) {
 
   return (
     <>
-      <tr className="border-t border-line-subtle">
-        <td className="py-3 pr-4 whitespace-nowrap">{formatDateTime(deployment.deployedAt)}</td>
-        <td className="py-3 pr-4">{deployment.environment}</td>
-        <td className="py-3 pr-4">
-          <span className="flex flex-wrap gap-1">
-            <Badge tone={STATUS_TONES[deployment.status]}>{STATUS_LABELS[deployment.status]}</Badge>
+      <tr
+        className={cx(
+          'border-t border-line-subtle transition-colors hover:bg-subtle/50',
+          isOpen && 'bg-subtle/50',
+        )}
+      >
+        <Td>
+          <span className="flex items-center gap-2 whitespace-nowrap">
+            <StatusDot tone={STATUS_DOTS[deployment.status]} />
+            <span className="text-fg-secondary">{STATUS_LABELS[deployment.status]}</span>
             {deployment.isHotfix && <Badge tone="indigo">Hotfix</Badge>}
           </span>
-        </td>
-        <td className="py-3 pr-4 font-mono text-xs">
-          {deployment.commitSha ? shortSha(deployment.commitSha) : '—'}
-        </td>
-        <td className="py-3 pr-4">{formatDuration(deployment.leadTimeSeconds)}</td>
-        <td className="py-3 pr-4 text-fg-muted">{SOURCE_LABELS[deployment.source]}</td>
-        <td className="py-3 text-right">
+        </Td>
+        <Td>
+          {deployment.commitSha ? (
+            <span className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-md border border-line bg-canvas/60 px-1.5 py-0.5 font-mono text-xs text-fg-secondary">
+                <GitCommitHorizontal aria-hidden="true" className="size-3.5 text-fg-faint" />
+                {shortSha(deployment.commitSha)}
+              </span>
+              {deployment.ref && (
+                <span className="hidden max-w-40 truncate font-mono text-xs text-fg-faint sm:inline">
+                  {deployment.ref}
+                </span>
+              )}
+            </span>
+          ) : (
+            <span className="text-fg-faint">—</span>
+          )}
+        </Td>
+        <Td className="hidden sm:table-cell">
+          <span className="rounded-md border border-line px-1.5 py-0.5 font-mono text-[11px] text-fg-subtle">
+            {deployment.environment}
+          </span>
+        </Td>
+        <Td className="whitespace-nowrap">
+          <Tooltip content={formatRelative(deployment.deployedAt)}>
+            <time
+              dateTime={deployment.deployedAt}
+              title={formatDateTime(deployment.deployedAt)}
+              className="text-fg-secondary"
+            >
+              {formatTime(deployment.deployedAt)}
+            </time>
+          </Tooltip>
+        </Td>
+        <Td className="hidden whitespace-nowrap text-fg-secondary md:table-cell">
+          {formatDuration(deployment.leadTimeSeconds)}
+        </Td>
+        <Td className="hidden text-fg-subtle md:table-cell">
+          <span className="flex items-center gap-1.5">
+            <SourceIcon source={deployment.source} />
+            {SOURCE_LABELS[deployment.source]}
+          </span>
+        </Td>
+        <Td className="text-right">
           <Button
             variant="ghost"
             size="sm"
@@ -36,12 +96,16 @@ export function DeploymentRow({ projectId, deployment }) {
             onClick={() => setIsOpen((open) => !open)}
           >
             {isOpen ? 'Close' : 'Details'}
+            <ChevronDown
+              aria-hidden="true"
+              className={cx('transition-transform duration-200', isOpen && 'rotate-180')}
+            />
           </Button>
-        </td>
+        </Td>
       </tr>
       {isOpen && (
         <tr id={detailsId}>
-          <td colSpan={COLUMNS} className="bg-subtle px-4 py-4">
+          <td colSpan={DEPLOYMENT_COLUMNS} className="animate-enter bg-subtle/50 px-5 pt-2 pb-5">
             <DeploymentDetails projectId={projectId} deployment={deployment} />
           </td>
         </tr>
@@ -50,13 +114,24 @@ export function DeploymentRow({ projectId, deployment }) {
   );
 }
 
+function SourceIcon({ source }) {
+  const Icon = SOURCE_ICONS[source];
+  return Icon ? <Icon aria-hidden="true" className="size-3.5 text-fg-faint" /> : null;
+}
+
 function DeploymentDetails({ projectId, deployment }) {
   const updateDeployment = useUpdateDeployment(projectId);
   const deleteDeployment = useDeleteDeployment(projectId);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const error = updateDeployment.error ?? deleteDeployment.error;
 
-  const update = (changes) => updateDeployment.mutate({ id: deployment.id, changes });
+  const toast = useToast();
+
+  const update = (changes) =>
+    updateDeployment.mutate(
+      { id: deployment.id, changes },
+      { onSuccess: () => toast.show('Deployment updated') },
+    );
 
   return (
     <div className="grid gap-6 md:grid-cols-2">
@@ -118,7 +193,11 @@ function DeploymentDetails({ projectId, deployment }) {
               variant="danger"
               size="sm"
               isLoading={deleteDeployment.isPending}
-              onClick={() => deleteDeployment.mutate(deployment.id)}
+              onClick={() =>
+                deleteDeployment.mutate(deployment.id, {
+                  onSuccess: () => toast.show('Deployment deleted'),
+                })
+              }
             >
               Yes, delete
             </Button>

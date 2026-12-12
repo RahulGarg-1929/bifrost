@@ -93,13 +93,17 @@ describe('Incidents page', () => {
     );
     renderWithProviders(<App />, { route });
 
-    const rows = await screen.findAllByRole('row');
-    expect(rows).toHaveLength(3);
-    expect(within(rows[1]).getByText('Card payments return 500')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('SEV1')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('Open')).toBeInTheDocument();
-    expect(within(rows[2]).getByText('SEV3')).toBeInTheDocument();
-    expect(within(rows[2]).getByText('Resolved after 1h 20m')).toBeInTheDocument();
+    await screen.findByText('Card payments return 500');
+    // Rows with cells are incidents; the others are the header and day headings.
+    const rows = screen
+      .getAllByRole('row')
+      .filter((row) => within(row).queryAllByRole('cell').length);
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]).getByText('Card payments return 500')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('SEV1')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('Open')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('SEV3')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('Resolved after 1h 20m')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Incidents' })).toHaveAttribute('aria-current', 'page');
   });
 

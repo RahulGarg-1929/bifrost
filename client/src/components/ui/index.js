@@ -9,6 +9,7 @@ export { PageHeader } from './PageHeader.jsx';
 export { Skeleton } from './Skeleton.jsx';
 export { Spinner } from './Spinner.jsx';
 export { StatusDot } from './StatusDot.jsx';
+export { DayRow, SkeletonRows, TableShell, Td, Th } from './Table.jsx';
 export { ToastProvider } from './Toast.jsx';
 export { useToast } from './toastContext.js';
 export { Tooltip } from './Tooltip.jsx';

@@ -2,6 +2,19 @@
 
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
+const time = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
+
+/** "10:30" (or "10:30 AM"), for rows already grouped under their day. */
+export function formatTime(value) {
+  return value ? time.format(new Date(value)) : '';
+}
+
+/** The reader's local calendar day of a timestamp ("2026-12-11"), for grouping rows by day. */
+export function localDay(value) {
+  const date = new Date(value);
+  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+}
+
 /** "12 Dec 2026, 10:30" in the reader's own locale and time zone. */
 export function formatDateTime(value) {
   return value ? dateTime.format(new Date(value)) : '';
