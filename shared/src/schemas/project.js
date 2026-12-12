@@ -54,6 +54,8 @@ export const updateProjectSchema = z
     description: description.nullable().optional(),
     repoUrl: repoUrl.nullable().optional(),
     environments: environments.optional(),
+    // Opt-in: lets anyone with the link see this project's DORA level as an SVG badge.
+    publicBadge: z.boolean().optional(),
   })
   .refine((changes) => Object.keys(changes).length > 0, 'Send at least one field to update');
 
