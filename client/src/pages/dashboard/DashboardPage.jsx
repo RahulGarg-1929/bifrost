@@ -6,6 +6,7 @@ import { Alert, Button, Card, SelectField, Spinner } from '../../components/ui/i
 import { cx } from '../../components/ui/cx.js';
 import { defaultEnvironment } from '../deployments/labels.js';
 import { DeploymentsChart } from './DeploymentsChart.jsx';
+import { InsightsPanel } from './InsightsPanel.jsx';
 import { MetricCard } from './MetricCard.jsx';
 import { METRIC_CARDS } from './metricCards.js';
 import { PerformanceSummary } from './PerformanceSummary.jsx';
@@ -127,6 +128,7 @@ export function DashboardPage() {
           ) : (
             <>
               <PerformanceSummary metrics={data.metrics} days={data.days} />
+              <InsightsPanel insights={data.insights} />
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
                 {METRIC_CARDS.map((card, index) => (
                   <MetricCard

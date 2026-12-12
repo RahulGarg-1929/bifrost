@@ -77,7 +77,12 @@ export function generateHistory({ profile, rng, now, days }) {
         });
       }
 
-      const fails = rng.chance(lerp(profile.failureRate, progress));
+      // Some teams' deployments fail more on Fridays, or when a change has waited over a
+      // day; the dashboard's insights should be able to find that in the demo.
+      const risk =
+        (new Date(day).getUTCDay() === 5 ? (profile.fridayRisk ?? 1) : 1) *
+        (leadMs > DAY_MS ? (profile.staleChangeRisk ?? 1) : 1);
+      const fails = rng.chance(Math.min(0.9, lerp(profile.failureRate, progress) * risk));
       const kind = !fails
         ? 'ok'
         : rng.pick(['rolled_back', 'rolled_back', 'incident', 'incident', 'failed']);

@@ -17,6 +17,8 @@ export const DEMO_PROJECTS = [
     deploysPerWeekendDay: 0.15,
     leadTimeHours: { old: 40, new: 5 },
     failureRate: { old: 0.3, new: 0.08 },
+    // Big, stale changes are what used to break; shipping smaller is what made it better.
+    staleChangeRisk: 2.5,
     recoveryMinutes: { old: 160, new: 35 },
     incidentTitles: [
       'Elevated 5xx on /checkout',
@@ -40,6 +42,8 @@ export const DEMO_PROJECTS = [
     deploysPerWeekendDay: 0.1,
     leadTimeHours: { old: 10, new: 13 },
     failureRate: { old: 0.11, new: 0.15 },
+    // End-of-week releases go wrong more often.
+    fridayRisk: 4.5,
     recoveryMinutes: { old: 55, new: 75 },
     incidentTitles: [
       'Product images not loading',
