@@ -1,17 +1,133 @@
-import { useOutletContext } from 'react-router';
-import { Card } from '../../components/ui/index.js';
+import { METRIC_WINDOWS } from '@bifrost/shared';
+import { useId } from 'react';
+import { Link, useOutletContext, useSearchParams } from 'react-router';
+import { useProjectMetrics } from '../../api/metrics.js';
+import { Alert, Button, Card, SelectField, Spinner } from '../../components/ui/index.js';
+import { cx } from '../../components/ui/cx.js';
+import { defaultEnvironment } from '../deployments/labels.js';
+import { DeploymentsChart } from './DeploymentsChart.jsx';
+import { MetricCard } from './MetricCard.jsx';
+import { METRIC_CARDS } from './metricCards.js';
 
-// Placeholder: the metrics dashboard (five DORA metrics, trends, daily chart) is built next.
-// Data: GET /api/v1/projects/:projectId/metrics?days=30|90&environment=...
+const DEFAULT_DAYS = METRIC_WINDOWS[0];
+
+/**
+ * The five DORA metrics for one environment, compared with the window before, and a daily
+ * chart of deployments. The window and environment live in the URL (?days=90&environment=
+ * staging) so a view can be shared; defaults are left out, and a value the project does not
+ * offer falls back to the default instead of sending a request the API would reject.
+ */
 export function DashboardPage() {
   const { project } = useOutletContext();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const windowLabelId = useId();
+
+  const fallbackEnvironment = defaultEnvironment(project.environments);
+  const requestedDays = Number(searchParams.get('days'));
+  const requestedEnvironment = searchParams.get('environment');
+  const days = METRIC_WINDOWS.includes(requestedDays) ? requestedDays : DEFAULT_DAYS;
+  const environment = project.environments.includes(requestedEnvironment)
+    ? requestedEnvironment
+    : fallbackEnvironment;
+
+  const { data, error, isPending, isPlaceholderData } = useProjectMetrics(project.id, {
+    days,
+    environment,
+  });
+  const isEmpty = data?.metrics.deploymentFrequency.total === 0;
+
+  function updateParams(changes) {
+    const defaults = { days: DEFAULT_DAYS, environment: fallbackEnvironment };
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      for (const [key, value] of Object.entries(changes)) {
+        if (value === defaults[key]) next.delete(key);
+        else next.set(key, value);
+      }
+      return next;
+    });
+  }
 
   return (
-    <Card>
-      <h2 className="font-semibold">Dashboard</h2>
-      <p className="mt-1 text-sm text-slate-600">
-        The delivery metrics for {project.name} will appear here.
-      </p>
-    </Card>
+    <section aria-labelledby="dashboard-heading">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+        <h2 id="dashboard-heading" className="text-lg font-semibold">
+          Delivery metrics
+        </h2>
+        <div className="flex flex-wrap items-end gap-4">
+          <div>
+            <p id={windowLabelId} className="text-sm font-medium text-slate-700">
+              Window
+            </p>
+            <div role="group" aria-labelledby={windowLabelId} className="mt-1 flex gap-1">
+              {METRIC_WINDOWS.map((option) => (
+                <Button
+                  key={option}
+                  variant={option === days ? 'primary' : 'secondary'}
+                  aria-pressed={option === days}
+                  onClick={() => updateParams({ days: option })}
+                >
+                  {option} days
+                </Button>
+              ))}
+            </div>
+          </div>
+          <SelectField
+            label="Environment"
+            value={environment}
+            options={project.environments.map((env) => ({ value: env, label: env }))}
+            onChange={(event) => updateParams({ environment: event.target.value })}
+            className="w-48"
+          />
+        </div>
+      </div>
+
+      {isPending && (
+        <p role="status" className="flex items-center gap-2 text-sm text-slate-600">
+          <Spinner /> Loading metrics...
+        </p>
+      )}
+
+      {error && (
+        <Alert tone="error" title="Could not load metrics">
+          {error.message}
+        </Alert>
+      )}
+
+      {data && (
+        <div
+          aria-busy={isPlaceholderData || undefined}
+          className={cx('space-y-6', isPlaceholderData && 'opacity-60')}
+        >
+          {isEmpty ? (
+            <Card className="text-center">
+              <h3 className="font-semibold">No deployments in the last {data.days} days</h3>
+              <p className="mt-1 text-sm text-slate-600">
+                Nothing was deployed to {data.environment} in this window.{' '}
+                <Link to="settings" className="font-medium text-indigo-600 hover:underline">
+                  Connect CI in Settings
+                </Link>{' '}
+                to record every deployment automatically, or try another window or environment.
+              </p>
+            </Card>
+          ) : (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {METRIC_CARDS.map((card) => (
+                  <MetricCard
+                    key={card.key}
+                    card={card}
+                    metric={data.metrics[card.key]}
+                    previous={data.previous?.[card.key]}
+                    days={data.days}
+                  />
+                ))}
+              </div>
+              <DeploymentsChart series={data.series} days={data.days} />
+            </>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
