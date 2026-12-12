@@ -151,7 +151,19 @@ describe('Creating a project', () => {
 
 describe('Project page', () => {
   it('shows the project name, a link back and the tabs', async () => {
-    server.use(getProject(checkout));
+    server.use(
+      getProject(checkout),
+      // The Dashboard tab opens first and loads the metrics; an empty window is enough here.
+      http.get('*/api/v1/projects/:id/metrics', () =>
+        HttpResponse.json({
+          data: {
+            environment: 'production',
+            days: 30,
+            metrics: { deploymentFrequency: { total: 0, perWeek: 0 } },
+          },
+        }),
+      ),
+    );
     renderWithProviders(<App />, { route: `/projects/${checkout.id}` });
 
     expect(
