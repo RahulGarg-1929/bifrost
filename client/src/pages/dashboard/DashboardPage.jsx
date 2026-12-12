@@ -8,6 +8,7 @@ import { defaultEnvironment } from '../deployments/labels.js';
 import { DeploymentsChart } from './DeploymentsChart.jsx';
 import { MetricCard } from './MetricCard.jsx';
 import { METRIC_CARDS } from './metricCards.js';
+import { PerformanceSummary } from './PerformanceSummary.jsx';
 
 const DEFAULT_DAYS = METRIC_WINDOWS[0];
 
@@ -125,6 +126,7 @@ export function DashboardPage() {
             </Card>
           ) : (
             <>
+              <PerformanceSummary metrics={data.metrics} />
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
                 {METRIC_CARDS.map((card, index) => (
                   <MetricCard
