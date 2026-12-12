@@ -84,7 +84,8 @@ describe('Incidents page', () => {
               title: 'Slow search',
               severity: 'sev3',
               status: 'resolved',
-              resolvedAt: '2026-12-10T13:20:00.000Z',
+              startedAt: '2026-12-03T12:00:00.000Z',
+              resolvedAt: '2026-12-03T13:20:00.000Z',
               durationSeconds: 80 * 60,
             }),
           ]),
@@ -99,9 +100,12 @@ describe('Incidents page', () => {
       .getAllByRole('row')
       .filter((row) => within(row).queryAllByRole('cell').length);
     expect(rows).toHaveLength(2);
+    // A week apart, yet under one heading: incidents are sparse, so they group by month.
+    expect(screen.getAllByRole('columnheader', { name: /2026/ })).toHaveLength(1);
     expect(within(rows[0]).getByText('Card payments return 500')).toBeInTheDocument();
     expect(within(rows[0]).getByText('SEV1')).toBeInTheDocument();
-    expect(within(rows[0]).getByText('Open')).toBeInTheDocument();
+    // Once in the status column and once under the title for phones; CSS shows only one.
+    expect(within(rows[0]).getAllByText('Open')).toHaveLength(2);
     expect(within(rows[1]).getByText('SEV3')).toBeInTheDocument();
     expect(within(rows[1]).getByText('Resolved after 1h 20m')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Incidents' })).toHaveAttribute('aria-current', 'page');

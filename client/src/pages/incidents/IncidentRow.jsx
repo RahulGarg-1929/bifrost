@@ -1,10 +1,24 @@
-import { ChevronDown, CircleCheck } from 'lucide-react';
+import { CircleCheck } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useDeployment } from '../../api/deployments.js';
 import { useDeleteIncident, useUpdateIncident } from '../../api/incidents.js';
-import { Alert, Badge, Button, StatusDot, Td, useToast } from '../../components/ui/index.js';
+import {
+  Alert,
+  Badge,
+  Button,
+  RowToggle,
+  StatusDot,
+  Td,
+  useToast,
+} from '../../components/ui/index.js';
 import { cx } from '../../components/ui/cx.js';
-import { formatDateTime, formatDuration, formatTime, shortSha } from '../../lib/format.js';
+import {
+  formatDateTime,
+  formatDuration,
+  formatShortDay,
+  formatTime,
+  shortSha,
+} from '../../lib/format.js';
 import { STATUS_LABELS } from '../deployments/labels.js';
 import { DeploymentPicker } from './DeploymentPicker.jsx';
 import { INCIDENT_COLUMNS, SEVERITY_LABELS, SEVERITY_TONES } from './labels.js';
@@ -22,52 +36,46 @@ export function IncidentRow({ projectId, incident }) {
     <>
       <tr
         className={cx(
-          'border-t border-line-subtle transition-colors hover:bg-subtle/50',
+          'group border-t border-line-subtle transition-colors hover:bg-subtle/50',
           isOpen && 'bg-subtle/50',
+          // An open incident is the one thing on this page that needs someone: a red edge
+          // marks its row even where the status column is off screen.
+          !isResolved && 'shadow-[inset_2px_0_0_0_var(--color-bad)]',
         )}
       >
         <Td className="whitespace-nowrap">
+          {/* Day and time side by side, or stacked on a phone where the title needs the room. */}
           <time
             dateTime={incident.startedAt}
             title={formatDateTime(incident.startedAt)}
-            className="text-fg-secondary"
+            className="flex flex-col text-fg-secondary sm:flex-row sm:gap-1.5"
           >
-            {formatTime(incident.startedAt)}
+            <span>{formatShortDay(incident.startedAt)}</span>
+            <span className="text-xs text-fg-subtle sm:text-sm">
+              {formatTime(incident.startedAt)}
+            </span>
           </time>
         </Td>
-        <Td className="min-w-48 font-medium text-fg">{incident.title}</Td>
+        <Td className="min-w-40 font-medium text-fg">
+          <span>{incident.title}</span>
+          {/* The status column is hidden on a phone, so its state sits under the title. */}
+          <span className="mt-0.5 block text-xs font-normal sm:hidden">
+            <IncidentStatus incident={incident} compact />
+          </span>
+        </Td>
         <Td>
           <Badge tone={SEVERITY_TONES[incident.severity]}>{incident.severity.toUpperCase()}</Badge>
         </Td>
         <Td className="hidden text-fg-subtle md:table-cell">{incident.environment}</Td>
-        <Td className="whitespace-nowrap">
-          {isResolved ? (
-            <span className="flex items-center gap-1.5 text-fg-subtle">
-              <CircleCheck aria-hidden="true" className="size-3.5 text-ok" />
-              Resolved after {formatDuration(incident.durationSeconds)}
-            </span>
-          ) : (
-            <span className="flex items-center gap-2 font-medium text-bad">
-              <StatusDot tone="bad" pulse />
-              Open
-            </span>
-          )}
+        <Td className="hidden whitespace-nowrap sm:table-cell">
+          <IncidentStatus incident={incident} />
         </Td>
         <Td className="text-right">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7!"
-            aria-expanded={isOpen}
-            aria-controls={detailsId}
-            onClick={() => setIsOpen((open) => !open)}
-          >
-            {isOpen ? 'Close' : 'Details'}
-            <ChevronDown
-              aria-hidden="true"
-              className={cx('transition-transform duration-200', isOpen && 'rotate-180')}
-            />
-          </Button>
+          <RowToggle
+            isOpen={isOpen}
+            controls={detailsId}
+            onToggle={() => setIsOpen((open) => !open)}
+          />
         </Td>
       </tr>
       {isOpen && (
@@ -78,6 +86,24 @@ export function IncidentRow({ projectId, incident }) {
         </tr>
       )}
     </>
+  );
+}
+
+/**
+ * "Open" with a live red dot, or how long it took to resolve. `compact` is the shorter
+ * wording that fits under a title on a phone.
+ */
+function IncidentStatus({ incident, compact = false }) {
+  return incident.status === 'resolved' ? (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-fg-subtle">
+      <CircleCheck aria-hidden="true" className="size-3.5 text-ok" />
+      {compact ? 'Resolved in' : 'Resolved after'} {formatDuration(incident.durationSeconds)}
+    </span>
+  ) : (
+    <span className="inline-flex items-center gap-2 font-medium text-bad">
+      <StatusDot tone="bad" pulse />
+      Open
+    </span>
   );
 }
 

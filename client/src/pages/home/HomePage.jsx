@@ -109,7 +109,8 @@ export function HomePage() {
           <figure className="overflow-hidden rounded-lg border border-line bg-code">
             <figcaption className="flex items-center justify-between border-b border-line px-4 py-2.5 font-mono text-xs text-fg-subtle">
               <span>.github/workflows/deploy.yml</span>
-              <span>the one step it takes</span>
+              {/* A side note: on a phone the file name needs the whole line. */}
+              <span className="hidden sm:inline">the one step it takes</span>
             </figcaption>
             <pre
               aria-label="The pipeline step"
