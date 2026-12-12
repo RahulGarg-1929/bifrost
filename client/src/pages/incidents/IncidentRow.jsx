@@ -9,6 +9,9 @@ import { STATUS_LABELS } from '../deployments/labels.js';
 import { DeploymentPicker } from './DeploymentPicker.jsx';
 import { INCIDENT_COLUMNS, SEVERITY_LABELS, SEVERITY_TONES } from './labels.js';
 
+// The mutation's own error state shows the message next to the row.
+const ignore = () => undefined;
+
 /** One incident in the table, with a details panel that opens underneath it. */
 export function IncidentRow({ projectId, incident }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -90,11 +93,13 @@ function IncidentDetails({ projectId, incident }) {
 
   const toast = useToast();
 
+  // mutateAsync, not mutate(..., { onSuccess }): the row can unmount before that callback
+  // runs (a delete removes it, an update can move it out of the current filter), and
+  // TanStack Query skips per-call callbacks of an unmounted component. An error shows inline.
   const update = (changes) =>
-    updateIncident.mutate(
-      { id: incident.id, changes },
-      { onSuccess: () => toast.show('Incident updated') },
-    );
+    updateIncident
+      .mutateAsync({ id: incident.id, changes })
+      .then(() => toast.show('Incident updated'), ignore);
 
   return (
     <div className="grid gap-6 md:grid-cols-2">
@@ -161,9 +166,9 @@ function IncidentDetails({ projectId, incident }) {
               size="sm"
               isLoading={deleteIncident.isPending}
               onClick={() =>
-                deleteIncident.mutate(incident.id, {
-                  onSuccess: () => toast.show('Incident deleted'),
-                })
+                deleteIncident
+                  .mutateAsync(incident.id)
+                  .then(() => toast.show('Incident deleted'), ignore)
               }
             >
               Yes, delete

@@ -54,7 +54,7 @@ export function formatRelative(value, now = Date.now()) {
   if (!value) return '';
   const seconds = Math.round((new Date(value).getTime() - now) / 1000);
   for (const [unit, size] of RELATIVE_STEPS) {
-    if (Math.abs(seconds) >= size) return relative.format(Math.round(seconds / size), unit);
+    if (Math.abs(seconds) >= size) return relative.format(Math.trunc(seconds / size), unit);
   }
   return 'just now';
 }
