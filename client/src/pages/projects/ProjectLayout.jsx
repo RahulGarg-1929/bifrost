@@ -93,7 +93,7 @@ export function ProjectLayout() {
 
       <nav
         aria-label="Project"
-        className="mt-5 mb-7 flex gap-1 overflow-x-auto border-b border-line-subtle [scrollbar-width:none]"
+        className="mt-5 mb-7 flex overflow-x-auto sm:gap-1 border-b border-line-subtle [scrollbar-width:none]"
       >
         {TABS.map(({ to, label, end, Icon }) => (
           <NavLink
@@ -102,7 +102,7 @@ export function ProjectLayout() {
             end={end}
             className={({ isActive }) =>
               cx(
-                'group relative flex shrink-0 items-center gap-2 px-3 pt-1.5 pb-3 text-[13px] font-medium whitespace-nowrap transition-colors duration-150',
+                'group relative flex shrink-0 items-center gap-2 px-2.5 pt-1.5 pb-3 sm:px-3 text-[13px] font-medium whitespace-nowrap transition-colors duration-150',
                 // The active tab sits on a bright bar that covers the hairline underneath.
                 'after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:transition-colors',
                 isActive
@@ -111,7 +111,8 @@ export function ProjectLayout() {
               )
             }
           >
-            <Icon aria-hidden="true" className="size-4 opacity-80" />
+            {/* On a phone the four tabs only fit side by side as words. */}
+            <Icon aria-hidden="true" className="hidden size-4 opacity-80 sm:block" />
             {label}
           </NavLink>
         ))}

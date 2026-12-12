@@ -1,4 +1,4 @@
-import { Bot, ChevronDown, GitCommitHorizontal, Hand } from 'lucide-react';
+import { Bot, GitCommitHorizontal, Hand } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useDeleteDeployment, useUpdateDeployment } from '../../api/deployments.js';
 import {
@@ -6,6 +6,7 @@ import {
   Badge,
   Button,
   CheckboxField,
+  RowToggle,
   SelectField,
   StatusDot,
   Td,
@@ -37,7 +38,7 @@ export function DeploymentRow({ projectId, deployment }) {
     <>
       <tr
         className={cx(
-          'border-t border-line-subtle transition-colors hover:bg-subtle/50',
+          'group border-t border-line-subtle transition-colors hover:bg-subtle/50',
           isOpen && 'bg-subtle/50',
         )}
       >
@@ -58,7 +59,10 @@ export function DeploymentRow({ projectId, deployment }) {
           {deployment.commitSha ? (
             <span className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1 font-mono text-xs text-fg-secondary">
-                <GitCommitHorizontal aria-hidden="true" className="size-3.5 text-fg-faint" />
+                <GitCommitHorizontal
+                  aria-hidden="true"
+                  className="hidden size-3.5 text-fg-faint sm:block"
+                />
                 {shortSha(deployment.commitSha)}
               </span>
               {deployment.ref && (
@@ -93,20 +97,11 @@ export function DeploymentRow({ projectId, deployment }) {
           </span>
         </Td>
         <Td className="text-right">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7!"
-            aria-expanded={isOpen}
-            aria-controls={detailsId}
-            onClick={() => setIsOpen((open) => !open)}
-          >
-            {isOpen ? 'Close' : 'Details'}
-            <ChevronDown
-              aria-hidden="true"
-              className={cx('transition-transform duration-200', isOpen && 'rotate-180')}
-            />
-          </Button>
+          <RowToggle
+            isOpen={isOpen}
+            controls={detailsId}
+            onToggle={() => setIsOpen((open) => !open)}
+          />
         </Td>
       </tr>
       {isOpen && (

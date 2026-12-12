@@ -15,6 +15,19 @@ export function localDay(value) {
   return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
 }
 
+const shortDay = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+
+/** "Dec 11", for rows grouped by month, where the day still has to show. */
+export function formatShortDay(value) {
+  return value ? shortDay.format(new Date(value)) : '';
+}
+
+/** The reader's local calendar month of a timestamp ("2026-12"), for grouping rows by month. */
+export function localMonth(value) {
+  const date = new Date(value);
+  return `${date.getFullYear()}-${date.getMonth() + 1}`;
+}
+
 /** "12 Dec 2026, 10:30" in the reader's own locale and time zone. */
 export function formatDateTime(value) {
   return value ? dateTime.format(new Date(value)) : '';

@@ -3,9 +3,11 @@ import {
   formatDateTime,
   formatDuration,
   formatRelative,
+  formatShortDay,
   formatTime,
   localDay,
   localInputToIso,
+  localMonth,
   shortSha,
 } from './format.js';
 
@@ -82,5 +84,21 @@ describe('formatTime, formatDateTime and localDay', () => {
     const night = new Date(2026, 11, 11, 23, 55);
     expect(localDay(morning)).toBe(localDay(night));
     expect(localDay(morning)).not.toBe(localDay(new Date(2026, 11, 12, 0, 5)));
+  });
+});
+
+describe('formatShortDay and localMonth', () => {
+  it('give the day without the year or time', () => {
+    const value = new Date(2026, 11, 11, 17, 34);
+    expect(formatShortDay(value)).toMatch(/11/);
+    expect(formatShortDay(value)).not.toMatch(/2026|34/);
+    expect(formatShortDay(null)).toBe('');
+  });
+
+  it('puts the first and last moment of a local month under one key', () => {
+    const first = new Date(2026, 10, 1, 0, 5);
+    const last = new Date(2026, 10, 30, 23, 55);
+    expect(localMonth(first)).toBe(localMonth(last));
+    expect(localMonth(last)).not.toBe(localMonth(new Date(2026, 11, 1, 0, 5)));
   });
 });

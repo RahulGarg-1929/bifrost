@@ -13,7 +13,7 @@ import {
   TableShell,
   Th,
 } from '../../components/ui/index.js';
-import { localDay } from '../../lib/format.js';
+import { localMonth } from '../../lib/format.js';
 import { IncidentRow } from './IncidentRow.jsx';
 import { INCIDENT_COLUMNS, SEVERITY_OPTIONS, STATUS_FILTER_OPTIONS } from './labels.js';
 import { OpenIncidentForm } from './OpenIncidentForm.jsx';
@@ -132,7 +132,7 @@ export function IncidentsPage() {
               <Th>Title</Th>
               <Th>Severity</Th>
               <Th className="hidden md:table-cell">Environment</Th>
-              <Th>Status</Th>
+              <Th className="hidden sm:table-cell">Status</Th>
               <Th>
                 <span className="sr-only">Actions</span>
               </Th>
@@ -144,9 +144,9 @@ export function IncidentsPage() {
             ) : (
               incidents.map((incident, index) => (
                 <Fragment key={incident.id}>
-                  {localDay(incident.startedAt) !==
-                    localDay(incidents[index - 1]?.startedAt ?? 0) && (
-                    <DayRow date={incident.startedAt} columns={INCIDENT_COLUMNS} />
+                  {localMonth(incident.startedAt) !==
+                    localMonth(incidents[index - 1]?.startedAt ?? 0) && (
+                    <DayRow date={incident.startedAt} columns={INCIDENT_COLUMNS} unit="month" />
                   )}
                   <IncidentRow projectId={project.id} incident={incident} />
                 </Fragment>
