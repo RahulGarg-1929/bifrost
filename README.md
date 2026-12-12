@@ -12,20 +12,27 @@ how often you break things, compared with the previous period.
 Render's free plan, so the first request after a quiet spell can take up to a minute while the
 service wakes up.
 
-![Bifrost dashboard: Storefront Web, production, last 30 days. A gauge shows the overall DORA level, a panel names the metric to focus on next, and each metric sits on the Low-to-Elite scale with its trend](docs/screenshots/dashboard.png)
+![Bifrost dashboard: Storefront Web, production, last 30 days. The headline names what holds the project back, a ladder shows its DORA level and what the next level takes, and a chart explains the change fail rate deploy by deploy](docs/screenshots/dashboard.png)
 
 ### Highlights
 
 - **All five DORA metrics, rated.** Deployment frequency, lead time, change fail rate, recovery
   time and rework rate over 30 or 90 days, compared with the period before. Each rated metric gets
-  an Elite, High, Medium or Low level against the DORA 2024 benchmarks, drawn as a bullet graph
-  on the Low-to-Elite scale. The weakest one is flagged as the thing to focus on next, with what
-  the next level takes ("1 fewer failed deployment out of 67 would make it High"). A gauge shows
-  the overall level, and each metric has a trend line in 5- or 10-day steps, with gaps where
-  there was no data rather than an invented zero.
-- **Every project at a glance.** The projects page shows each project's level, its weakest
-  metric, 30 days of deployment activity, the last deployment and any open incident, all
-  computed from real data (a project with no deployments says so instead of getting a level).
+  an Elite, High, Medium or Low level against the DORA 2024 benchmarks. The dashboard opens with
+  a plain finding ("Failed deployments hold Storefront Web at Medium"), a Low-to-Elite ladder and
+  what the next level takes ("1 fewer failed deployment out of 67 would make it High").
+- **Numbers that explain themselves.** Pick a metric and its chart shows this window against the
+  last one and the next level's target, a strip with one tick per deployment (failures in red),
+  and how the number is worked out ("10 of 60: 5 failed or rolled back, 5 caused an incident").
+- **Every change has a story.** Open a deployment to see its trail: committed, deployed, the
+  incident it caused, the hotfix and the recovery, or "shipped cleanly".
+- **Every project at a glance.** The projects page shows each project's level, its four rated
+  metrics, the last deployment, any open incident and which metric is closest to the next level,
+  all computed from real data (a project with no deployments says so instead of getting a level).
+- **Incidents at a glance.** Open incidents sit at the top with a pulsing alarm, a way to link
+  the deployment that caused them and a resolve button, above a 30-day summary by severity.
+- **A guided first run.** A new account is walked through five steps: a goal, a project, an API
+  key with the CI snippet, a live wait for the first deployment, and a small celebration.
 - **What stands out.** A few plain rules look for patterns behind the numbers (a weekday that
   fails more, changes that waited over a day failing more, one recovery that took most of the
   time) and stay quiet when there are too few deployments to tell a pattern from luck.
@@ -38,7 +45,7 @@ service wakes up.
   ingest API, like any other team's pipeline would.
 - **Shipped like a production service.** Deploys only after CI is green, a `/readyz` health check
   that pings the database, a non-root Docker image, and hashed assets cached for a year.
-- **449 tests** across the shared package, the API (against a real in-memory MongoDB) and the
+- **462 tests** across the shared package, the API (against a real in-memory MongoDB) and the
   React client, run with lint, format check and a Docker smoke test on every push.
 - **Built partly with Frigga's Code0.** The login and the dashboard were built with Code0; five
   activities are documented in [docs/CODE0.md](docs/CODE0.md).
@@ -47,9 +54,11 @@ service wakes up.
 <summary>More screenshots</summary>
 
 ![The front page](docs/screenshots/landing.png)
-![All projects, each with its level, activity and last deployment](docs/screenshots/projects.png)
-![The deployments list](docs/screenshots/deployments.png)
-![The incidents list](docs/screenshots/incidents.png)
+![All projects, each with its level, metrics and the one closest to the next level](docs/screenshots/projects.png)
+![The dashboard's explore panel: lead time against the last window and the target](docs/screenshots/explore.png)
+![The deployments list with one deployment's change story open](docs/screenshots/deployments.png)
+![Incidents: open alarms and a 30-day summary by severity](docs/screenshots/incidents.png)
+![The guided first run for a new account](docs/screenshots/first-run.png)
 ![The dashboard on a phone](docs/screenshots/mobile-dashboard.png)
 ![The sign-in screen](docs/screenshots/login.png)
 
@@ -238,8 +247,8 @@ Another user's project answers 404, not 403, so ids cannot be probed.
 A project is `{ id, name, slug, description, repoUrl, environments, publicBadge, createdAt,
 updatedAt }`.
 A summary is one project's last 30 days in production (or its last environment):
-`{ projectId, environment, days, level, constraint, deployments, series, lastDeployment,
-openIncidents }`, where `level` is `null` until the project has a deployment.
+`{ projectId, environment, days, level, levels, metrics, constraint, deployments, series,
+lastDeployment, openIncidents }`, where `level` is `null` until the project has a deployment.
 The slug is derived from the name when it is not sent ("Checkout API" becomes `checkout-api`) and
 is unique per user (409 on the `slug` field otherwise). Environments default to
 `["staging", "production"]`.
@@ -264,38 +273,45 @@ record and is safe to repeat. A revoked key, or a key whose project was deleted,
 A deployment is one release of a project to one of its environments. CI reports them with an
 API key (below); people can also record, correct or delete them from the UI.
 
-| Method | Path                                          | Body or query                                | Success                            |
-| ------ | --------------------------------------------- | -------------------------------------------- | ---------------------------------- |
-| GET    | `/api/v1/projects/:projectId/deployments`     | `?page&limit&environment&status&from&to`     | 200 `{ data: [deployment], meta }` |
-| POST   | `/api/v1/projects/:projectId/deployments`     | same fields as ingest, `externalId` optional | 201 `{ data: deployment }`         |
-| GET    | `/api/v1/projects/:projectId/deployments/:id` | none                                         | 200 `{ data: deployment }`         |
-| PATCH  | `/api/v1/projects/:projectId/deployments/:id` | `{ status?, isHotfix? }`                     | 200 `{ data: deployment }`         |
-| DELETE | `/api/v1/projects/:projectId/deployments/:id` | none                                         | 204                                |
+| Method | Path                                                | Body or query                                | Success                            |
+| ------ | --------------------------------------------------- | -------------------------------------------- | ---------------------------------- |
+| GET    | `/api/v1/projects/:projectId/deployments`           | `?page&limit&environment&status&from&to`     | 200 `{ data: [deployment], meta }` |
+| POST   | `/api/v1/projects/:projectId/deployments`           | same fields as ingest, `externalId` optional | 201 `{ data: deployment }`         |
+| GET    | `/api/v1/projects/:projectId/deployments/:id`       | none                                         | 200 `{ data: deployment }`         |
+| GET    | `/api/v1/projects/:projectId/deployments/:id/story` | none                                         | 200 `{ data: story }`              |
+| PATCH  | `/api/v1/projects/:projectId/deployments/:id`       | `{ status?, isHotfix? }`                     | 200 `{ data: deployment }`         |
+| DELETE | `/api/v1/projects/:projectId/deployments/:id`       | none                                         | 204                                |
 
 `meta` is `{ page, limit, total, totalPages }`. A deployment is `{ id, environment, status,
 source, externalId, commitSha, ref, url, committedAt, deployedAt, leadTimeSeconds, isHotfix,
 createdAt, updatedAt }`, where `status` is `success`, `failed` or `rolled_back`, `source` is `ci`
 or `manual`, and `leadTimeSeconds` is `deployedAt - committedAt` when the commit time is known.
+The list also gives each deployment `causedIncidents`, the number of incidents that blame it. A
+story is the deployment's trail: its commit and lead time, the incidents it caused, the hotfix
+that followed and when it recovered.
 
 ### Incidents
 
 An incident is a period when users were affected in one environment. Linking it to the
 deployment that caused it is what lets Bifrost measure change fail rate and recovery time.
 
-| Method | Path                                        | Body or query                                                                                    | Success                          |
-| ------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------- |
-| GET    | `/api/v1/projects/:projectId/incidents`     | `?page&limit&status&severity&environment`                                                        | 200 `{ data: [incident], meta }` |
-| POST   | `/api/v1/projects/:projectId/incidents`     | `{ title, severity, environment, description?, startedAt?, resolvedAt?, causedByDeploymentId? }` | 201 `{ data: incident }`         |
-| GET    | `/api/v1/projects/:projectId/incidents/:id` | none                                                                                             | 200 `{ data: incident }`         |
-| PATCH  | `/api/v1/projects/:projectId/incidents/:id` | any create field; `resolvedAt: null` reopens, `causedByDeploymentId: null` unlinks               | 200 `{ data: incident }`         |
-| DELETE | `/api/v1/projects/:projectId/incidents/:id` | none                                                                                             | 204                              |
+| Method | Path                                            | Body or query                                                                                    | Success                          |
+| ------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------- |
+| GET    | `/api/v1/projects/:projectId/incidents`         | `?page&limit&status&severity&environment`                                                        | 200 `{ data: [incident], meta }` |
+| POST   | `/api/v1/projects/:projectId/incidents`         | `{ title, severity, environment, description?, startedAt?, resolvedAt?, causedByDeploymentId? }` | 201 `{ data: incident }`         |
+| GET    | `/api/v1/projects/:projectId/incidents/summary` | none                                                                                             | 200 `{ data: summary }`          |
+| GET    | `/api/v1/projects/:projectId/incidents/:id`     | none                                                                                             | 200 `{ data: incident }`         |
+| PATCH  | `/api/v1/projects/:projectId/incidents/:id`     | any create field; `resolvedAt: null` reopens, `causedByDeploymentId: null` unlinks               | 200 `{ data: incident }`         |
+| DELETE | `/api/v1/projects/:projectId/incidents/:id`     | none                                                                                             | 204                              |
 
 An incident is `{ id, title, severity, status, environment, description, startedAt, resolvedAt,
 durationSeconds, causedByDeploymentId, createdAt, updatedAt }`. There is no stored status: an
 incident is `open` until it has a `resolvedAt`, so the two can never disagree. Timeline rules
 (not in the future, not resolved before it started) are checked on the model, against the stored
 values merged with the change. A deployment can only be linked from its own project; deleting it
-keeps the incident and clears the link.
+keeps the incident and clears the link. The summary covers the last 30 days: per severity the
+count, how many are open, the median recovery time and how many a deployment caused, plus the
+open incidents.
 
 ### DORA metrics
 
@@ -310,7 +326,8 @@ the response also has the same metrics for the `days` before that, so the dashbo
 trend. `trend` splits the window into 5-day steps (10-day steps for 90 days) with the metrics of
 each step, for the trend lines. `series` has one `{ date, deployments, failed }` entry per day for the chart, and
 `insights` lists findings (`{ id, tone, title, detail }`) from the rules in
-`server/src/modules/metrics/insights.js`.
+`server/src/modules/metrics/insights.js`, and `timeline` has one row per deployment in the window
+(whether it failed and why, its lead time and recovery time) for the dashboard's deploy strip.
 
 | Metric                          | How Bifrost measures it                                                                                                                                                   |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -336,9 +353,8 @@ exactly one level:
 | Failed deployment recovery time | < 1 hour   | < 1 day     | < 1 week    | 1 week or more  |
 
 The overall level is the weakest rated metric, shown as the one to focus on next. Rework rate is
-newer and the report gives no levels for it, so it is not rated. On the dashboard each level takes
-a quarter of a ruler, and a value sits between its level's two cut-offs on a log scale for times
-and frequencies and a straight scale for rates (`levelPosition` in the same file).
+newer and the report gives no levels for it, so it is not rated. The dashboard's ladder and its
+"what the next level takes" line come from the same file (`nextLevelGap`).
 
 ### DORA level badge
 
@@ -356,6 +372,10 @@ every 15 minutes), is cached for 5 minutes, and is served with
 ```markdown
 ![DORA level](https://your-bifrost.example.com/api/v1/badges/<projectId>/dora.svg)
 ```
+
+`GET /api/v1/showcase` is the other public route: the demo project's last 30 days of deployments
+(time, failed, hotfix) and its level, which the front page and sign-in screen draw on the bridge.
+It is rate limited and cached for 5 minutes, and answers 404 when there is no demo account.
 
 ### Reporting deployments from CI
 
@@ -451,7 +471,7 @@ npm test -w server       # API tests against an in-memory MongoDB
 npm test -w client       # React tests with a mocked network
 ```
 
-449 tests: 85 in the shared package, 203 for the API and 161 for the client.
+462 tests: 85 in the shared package, 209 for the API and 168 for the client.
 
 Server tests drive the real Express app with Supertest against a real (in-memory) MongoDB, so they
 check HTTP responses and database behaviour together. Client tests render real components and
@@ -536,6 +556,17 @@ widths and an accessibility scan. Details, what that pass found and the bug log 
   switch plus one `trend` prop, and in the critique pass class names only (the toolbar labels,
   the metric cards' size and grid, and the chart's gridlines and bar spacing). Their logic is
   unchanged.
+- **Option 3 redesign (Claude Code):** after I asked for a design taken from real products, Claude
+  rebuilt the look and the flows: the aurora theme (Unbounded and Instrument Sans) with level
+  colours that carry meaning, a top bar instead of the sidebar, a dashboard that explains its
+  numbers (the finding headline, the level ladder, the explore panel with its target band and
+  deploy strip), deployment change stories, incidents at a glance, a five-step first run, a
+  denser projects list and the front page's bridge of real deployments, with motion that respects
+  reduced-motion settings. The Code0-built dashboard got one more class-and-props commit
+  (`d820161`): its wrapper became a flex column so the panels can be ordered, it passes the
+  existing `previous` and new `timeline` values down, and the chart card got `order-3`. Its logic
+  is unchanged. The metric cards are not clickable (that would change Code0 logic), so the
+  explore panel has its own metric tabs, and the Code0 sign-in form is unchanged.
 
 ## License
 

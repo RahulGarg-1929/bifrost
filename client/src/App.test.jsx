@@ -210,16 +210,16 @@ describe('App', () => {
     await user.click(await screen.findByRole('button', { name: 'Log out' }));
 
     expect(await screen.findByRole('heading', { name: 'Log in' })).toBeInTheDocument();
-    // The login page starts its own API status and session checks, so only those queries
-    // may be in the cache, and the session check holds no user. Nothing from the signed-in
-    // user is left.
+    // The login page starts its own API status and session checks and loads the public demo
+    // bridge, so only those queries may be in the cache, and the session check holds no user.
+    // Nothing from the signed-in user is left.
     await waitFor(() =>
       expect(
         queryClient
           .getQueryCache()
           .getAll()
           .map((query) => query.queryKey)
-          .filter(([first]) => first !== 'health' && first !== 'auth'),
+          .filter(([first]) => !['health', 'auth', 'showcase'].includes(first)),
       ).toEqual([]),
     );
     expect(queryClient.getQueryData(['auth', 'me'])).toBeUndefined();

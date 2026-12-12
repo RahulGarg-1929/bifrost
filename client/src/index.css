@@ -181,6 +181,8 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      /* Staggered entrances set their delay inline; without motion they all show at once. */
+      animation-delay: 0ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }

@@ -25,7 +25,7 @@ describe('Home page', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'See how fast and how safely your team ships.',
+        name: 'Every deploy crosses the bridge.',
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'How it works' })).toBeInTheDocument();
@@ -38,6 +38,37 @@ describe('Home page', () => {
     expect(screen.getByText(/ingest\/deployments/)).toBeInTheDocument();
     // Still the signed-out page once /me has answered.
     await waitFor(() => expect(screen.getByText('Explore the live demo')).toBeInTheDocument());
+  });
+
+  it("draws the demo's real deployments on the bridge", async () => {
+    signedOut();
+    server.use(
+      http.get('*/api/v1/showcase', () =>
+        HttpResponse.json({
+          data: {
+            name: 'Storefront Web',
+            slug: 'storefront-web',
+            environment: 'production',
+            days: 30,
+            level: 'medium',
+            failed: 1,
+            total: 3,
+            deployments: [
+              { deployedAt: '2026-12-01T10:00:00Z', failed: false, isHotfix: false },
+              { deployedAt: '2026-12-05T10:00:00Z', failed: true, isHotfix: false },
+              { deployedAt: '2026-12-05T12:00:00Z', failed: false, isHotfix: true },
+            ],
+          },
+        }),
+      ),
+    );
+    renderWithProviders(<App />, { route: '/' });
+
+    const bridge = await screen.findByRole('img', {
+      name: '3 deployments of Storefront Web drawn as dots on an arc, 1 of them failed',
+    });
+    expect(bridge.querySelectorAll('circle')).toHaveLength(3);
+    expect(screen.getByText('1 of 3 failed')).toBeInTheDocument();
   });
 
   it('shows the DORA levels lowest first, with what each one takes', async () => {

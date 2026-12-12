@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router';
 import { useLogin, useMe } from '../../api/auth.js';
 import { ApiStatus } from '../../components/ApiStatus.jsx';
 import { BrandMark } from '../../components/BrandMark.jsx';
+import { BridgeHero } from './BridgeHero.jsx';
 import { Alert, Button } from '../../components/ui/index.js';
 import {
   LEVEL_SUMMARIES,
@@ -43,11 +44,11 @@ export function HomePage() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-clip">
       <title>Bifrost: DORA metrics from your CI pipeline</title>
 
       <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-        <Link to="/" className="flex items-center gap-2.5 font-semibold tracking-tight">
+        <Link to="/" className="flex items-center gap-2.5 font-display font-bold tracking-tight">
           <BrandMark className="h-7 w-7" />
           Bifrost
         </Link>
@@ -73,52 +74,84 @@ export function HomePage() {
       </header>
 
       <main id="main">
-        {/* Hero: the promise on the left, the one CI step it takes on the right. */}
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-16 pb-14 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
-          <div>
-            <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-[3.4rem] sm:leading-[1.05]">
-              See how fast and how safely your team ships.
-            </h1>
-            <p className="mt-6 max-w-xl text-lg text-pretty text-fg-muted">
-              Bifrost turns the deployments your pipeline already makes into the five DORA metrics,
-              rates them Elite to Low against the industry benchmarks, and points at the one to
-              improve next.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button onClick={exploreDemo} isLoading={login.isPending} className="h-10 px-5">
-                Explore the live demo
-              </Button>
-              <Link
-                to="/register"
-                className="flex h-10 items-center rounded-md border border-line-strong px-5 text-sm font-medium text-fg-secondary hover:bg-muted hover:text-fg"
-              >
-                Create an account
-              </Link>
-            </div>
-            <p className="mt-3 text-sm text-fg-subtle">
-              No sign-up needed: the demo has two projects with 180 days of history.
-            </p>
-            {login.error && (
-              <Alert tone="error" title="Could not open the demo" className="mt-4">
-                {login.error.message}
-              </Alert>
-            )}
-          </div>
-
-          <figure className="overflow-hidden rounded-lg border border-line bg-code">
-            <figcaption className="flex items-center justify-between border-b border-line px-4 py-2.5 font-mono text-xs text-fg-subtle">
-              <span>.github/workflows/deploy.yml</span>
-              {/* A side note: on a phone the file name needs the whole line. */}
-              <span className="hidden sm:inline">the one step it takes</span>
-            </figcaption>
-            <pre
-              aria-label="The pipeline step"
-              tabIndex={0}
-              className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-fg-secondary sm:text-[13px]"
+        {/* Hero: the promise, the way in, and the bridge drawn from the demo's real data. */}
+        <section className="relative mx-auto max-w-6xl px-4 pt-14 pb-12 text-center lg:pt-20">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-20 left-1/2 -z-10 h-[30rem] w-screen -translate-x-1/2 bg-aurora opacity-80"
+          />
+          <p className="mx-auto mb-5 flex w-fit items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1 text-xs text-fg-secondary">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-level-high" />
+            Live demo · two projects · 180 days of history
+          </p>
+          <h1 className="mx-auto max-w-4xl text-[2.6rem] leading-[1.02] font-extrabold text-balance sm:text-[4.2rem]">
+            Every deploy{' '}
+            <span className="bg-gradient-to-r from-level-elite to-level-high bg-clip-text text-transparent">
+              crosses
+            </span>{' '}
+            <span className="bg-gradient-to-r from-level-high via-level-medium to-level-low bg-clip-text text-transparent">
+              the bridge.
+            </span>
+          </h1>
+          <p className="mx-auto mt-6 max-w-2xl text-lg text-pretty text-fg-muted">
+            Bifrost turns the deployments your CI already makes into the five DORA metrics, rates
+            them Elite to Low against the industry benchmarks, and tells you the one to fix next.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Button
+              onClick={exploreDemo}
+              isLoading={login.isPending}
+              className="h-11 rounded-full px-6"
             >
-              <code>{PIPELINE_STEP}</code>
-            </pre>
-          </figure>
+              Explore the live demo
+            </Button>
+            <Link
+              to="/register"
+              className="flex h-11 items-center rounded-full border border-line-strong px-6 text-sm font-medium text-fg-secondary hover:bg-muted hover:text-fg"
+            >
+              Create an account
+            </Link>
+          </div>
+          <p className="mt-3 text-sm text-fg-subtle">No sign-up needed for the demo.</p>
+          {login.error && (
+            <Alert
+              tone="error"
+              title="Could not open the demo"
+              className="mx-auto mt-4 max-w-md text-left"
+            >
+              {login.error.message}
+            </Alert>
+          )}
+          <div className="mt-12 text-left">
+            <BridgeHero />
+          </div>
+        </section>
+
+        {/* The one CI step it takes. */}
+        <section aria-labelledby="step-heading" className="mx-auto max-w-6xl px-4 pb-16">
+          <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.3fr]">
+            <div>
+              <h2 id="step-heading" className="text-2xl font-bold">
+                One step in your pipeline
+              </h2>
+              <p className="mt-3 text-fg-muted">
+                Add it at the end of the job that deploys. Each run reports one deployment, with its
+                commit time, so lead time is measured for you. A retried run never counts twice.
+              </p>
+            </div>
+            <figure className="overflow-hidden rounded-2xl border border-line bg-code">
+              <figcaption className="flex items-center justify-between border-b border-line px-4 py-2.5 font-mono text-xs text-fg-subtle">
+                <span>.github/workflows/deploy.yml</span>
+              </figcaption>
+              <pre
+                aria-label="The pipeline step"
+                tabIndex={0}
+                className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-fg-secondary sm:text-[13px]"
+              >
+                <code>{PIPELINE_STEP}</code>
+              </pre>
+            </figure>
+          </div>
         </section>
 
         {/* A real screenshot of the demo dashboard. Width and height stop the layout jumping
@@ -131,7 +164,7 @@ export function HomePage() {
               height="1000"
               loading="lazy"
               decoding="async"
-              alt="The Storefront Web dashboard in the demo: a Medium DORA level on a gauge, what to focus on next, and each metric on the Low to Elite scale with its trend."
+              alt="The Storefront Web dashboard in the demo: a Medium DORA level on the Low-to-Elite ladder, the headline finding, the five metric cards, and the explore panel for change fail rate."
               className="h-auto w-full"
             />
           </figure>
@@ -140,7 +173,7 @@ export function HomePage() {
         <section aria-labelledby="scale-heading" className="mx-auto max-w-6xl px-4 pt-20">
           <div className="grid gap-10 lg:grid-cols-[1fr_1.6fr]">
             <div>
-              <h2 id="scale-heading" className="text-2xl font-semibold tracking-tight">
+              <h2 id="scale-heading" className="text-2xl font-bold">
                 Rated on the bridge from Low to Elite
               </h2>
               <p className="mt-3 text-fg-muted">
@@ -163,7 +196,7 @@ export function HomePage() {
         </section>
 
         <section aria-labelledby="how-heading" className="mx-auto max-w-6xl px-4 pt-20">
-          <h2 id="how-heading" className="text-2xl font-semibold tracking-tight">
+          <h2 id="how-heading" className="text-2xl font-bold">
             How it works
           </h2>
           <ol className="mt-8 grid gap-8 md:grid-cols-3">
@@ -180,7 +213,7 @@ export function HomePage() {
         </section>
 
         <section aria-labelledby="metrics-heading" className="mx-auto max-w-6xl px-4 pt-20">
-          <h2 id="metrics-heading" className="text-2xl font-semibold tracking-tight">
+          <h2 id="metrics-heading" className="text-2xl font-bold">
             The five DORA metrics
           </h2>
           <p className="mt-3 max-w-2xl text-fg-muted">
@@ -205,7 +238,7 @@ export function HomePage() {
         </section>
 
         <section aria-labelledby="proof-heading" className="mx-auto max-w-6xl px-4 py-20">
-          <h2 id="proof-heading" className="text-2xl font-semibold tracking-tight">
+          <h2 id="proof-heading" className="text-2xl font-bold">
             Built like production software
           </h2>
           <ul className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">

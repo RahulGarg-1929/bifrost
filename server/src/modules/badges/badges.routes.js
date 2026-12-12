@@ -15,12 +15,12 @@ import { renderBadge } from './badgeSvg.js';
 
 // The app's own level colours (the --color-level-* tokens in client/src/index.css, in sRGB),
 // with dark text on them as in the app, so a README badge looks like a piece of Bifrost.
-// Dark navy text on each is 6.8:1 (Low) or more.
+// Dark navy text on each is 6.2:1 (Low) or more.
 const COLORS = {
-  elite: '#71bfff',
-  high: '#69d98d',
-  medium: '#f9bb51',
-  low: '#fd736d',
+  elite: '#5f97ff',
+  high: '#49e7a7',
+  medium: '#ffc336',
+  low: '#fe6270',
   none: '#7d8699',
 };
 
