@@ -7,9 +7,14 @@ how often you break things, compared with the previous period.
 
 [![CI](https://github.com/RahulGarg-1929/bifrost/actions/workflows/ci.yml/badge.svg)](https://github.com/RahulGarg-1929/bifrost/actions/workflows/ci.yml)
 
-> **Status:** in active development (12 to 14 Dec 2026). The backend is complete: accounts,
-> projects and API keys, CI deployment reports, incidents, the five DORA metrics and a demo
-> account, all covered by tests. The dashboard UI is being built now. Live demo link coming.
+**Live demo:** <https://bifrost-leu2.onrender.com>. Click "Log in as the demo user" (or use
+`demo@bifrost.dev` / `bifrost-demo`) to see two projects with 180 days of history. It runs on
+Render's free plan, so the first request after a quiet spell can take up to a minute while the
+service wakes up.
+
+Bifrost also measures itself: after CI passes on `main`, Render deploys the new commit and the
+[Report deployment](.github/workflows/report-deploy.yml) workflow sends it to the live app's
+ingest API, like any other team's pipeline would.
 
 ## The problem
 
