@@ -84,7 +84,7 @@ function AuthenticatedLayout({ location, logout, onLogout }) {
         </div>
       </header>
       {me.data.email === DEMO_ACCOUNT.email && (
-        <p className="bg-indigo-600 px-4 py-2 text-center text-sm text-white">
+        <p className="border-b border-indigo-100 bg-indigo-50 px-4 py-2 text-center text-sm text-indigo-900">
           You are in the shared demo account. Adding deployments, incidents and keys works; deleting
           and renaming are switched off so the demo stays intact.
         </p>
