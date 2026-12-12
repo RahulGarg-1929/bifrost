@@ -78,6 +78,8 @@ describe('GET /projects/:projectId/metrics', () => {
     expect(data.previous.deploymentFrequency.total).toBe(1);
     expect(data.series).toHaveLength(30);
     expect(data.series.reduce((sum, day) => sum + day.deployments, 0)).toBe(4);
+    // Four deployments are too few for any insight rule to call a pattern.
+    expect(data.insights).toEqual([]);
   });
 
   it('returns nulls rather than zeros when there is no data', async () => {

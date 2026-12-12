@@ -2,6 +2,7 @@ import { Deployment } from '../deployments/deployment.model.js';
 import { Incident } from '../incidents/incident.model.js';
 import { assertKnownEnvironment } from '../projects/environments.js';
 import { computeDoraMetrics, dailySeries, DAY_MS } from './dora.js';
+import { findInsights } from './insights.js';
 
 function defaultEnvironment(project) {
   return project.environments.includes('production') ? 'production' : project.environments.at(-1);
@@ -43,7 +44,7 @@ export async function getProjectMetrics(project, { days, environment }) {
     projectId: project._id,
     causedByDeploymentId: { $in: deployments.map((d) => d._id) },
   })
-    .select('causedByDeploymentId startedAt resolvedAt')
+    .select('causedByDeploymentId startedAt resolvedAt title')
     .lean();
 
   const incidentsByDeployment = new Map();
@@ -61,5 +62,6 @@ export async function getProjectMetrics(project, { days, environment }) {
     metrics: computeDoraMetrics({ ...input, from, to }),
     previous: computeDoraMetrics({ ...input, from: previousFrom, to: from }),
     series: dailySeries({ ...input, from, to }),
+    insights: findInsights({ ...input, from, to }),
   };
 }
