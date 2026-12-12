@@ -130,7 +130,7 @@ export function DeploymentsPage() {
               <Th className="hidden sm:table-cell">Environment</Th>
               <Th>Deployed</Th>
               <Th className="hidden md:table-cell">Lead time</Th>
-              <Th className="hidden md:table-cell">Source</Th>
+              <Th className="hidden lg:table-cell">Source</Th>
               <Th>
                 <span className="sr-only">Actions</span>
               </Th>

@@ -39,7 +39,7 @@ function Trend({ metricKey, trend, level }) {
   const values = trend.map((point) => card.value(point.metrics[metricKey]));
 
   return (
-    <div className="sm:col-span-2 lg:col-span-1">
+    <div className="sm:col-start-2 lg:col-start-auto">
       <Sparkline values={values} dotClass={level ? LEVEL_STYLES[level].bg : 'bg-fg-faint'} />
       <span className="sr-only">
         Trend, oldest first: {values.map((value) => card.format(value)).join(', ')}

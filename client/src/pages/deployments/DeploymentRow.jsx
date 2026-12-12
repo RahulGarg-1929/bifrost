@@ -53,7 +53,7 @@ export function DeploymentRow({ projectId, deployment }) {
                 {shortSha(deployment.commitSha)}
               </span>
               {deployment.ref && (
-                <span className="hidden max-w-40 truncate font-mono text-xs text-fg-faint sm:inline">
+                <span className="hidden max-w-40 truncate font-mono text-xs text-fg-faint lg:inline">
                   {deployment.ref}
                 </span>
               )}
@@ -81,7 +81,7 @@ export function DeploymentRow({ projectId, deployment }) {
         <Td className="hidden whitespace-nowrap text-fg-secondary md:table-cell">
           {formatDuration(deployment.leadTimeSeconds)}
         </Td>
-        <Td className="hidden text-fg-subtle md:table-cell">
+        <Td className="hidden text-fg-subtle lg:table-cell">
           <span className="flex items-center gap-1.5">
             <SourceIcon source={deployment.source} />
             {SOURCE_LABELS[deployment.source]}
