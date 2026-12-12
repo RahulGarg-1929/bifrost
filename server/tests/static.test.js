@@ -42,4 +42,12 @@ describe('serving the client build', () => {
     const res = await request(app).get('/api/v1/nope').expect(404);
     expect(res.body.error.code).toBe('NOT_FOUND');
   });
+
+  it('still serves the API when there is no client build', async () => {
+    const apiOnly = createApp({ clientDist: path.join(dist, 'missing') });
+
+    await request(apiOnly).get('/healthz').expect(200);
+    const res = await request(apiOnly).get('/projects').expect(404);
+    expect(res.text).not.toContain('<title>Bifrost</title>');
+  });
 });

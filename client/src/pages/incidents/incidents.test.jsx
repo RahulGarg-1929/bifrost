@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -265,10 +265,54 @@ describe('Incident details', () => {
     ]);
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete incident' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+    expect(screen.queryByRole('button', { name: 'Yes, delete' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Delete incident' }));
     expect(deleted).toBe(false);
     await userEvent.click(screen.getByRole('button', { name: 'Yes, delete' }));
     expect(
       await screen.findByRole('heading', { name: 'No incidents recorded' }),
     ).toBeInTheDocument();
+    const notifications = screen.getByRole('region', { name: 'Notifications' });
+    expect(await within(notifications).findByText('Incident deleted')).toBeInTheDocument();
+  });
+
+  it('filters by environment, pages through results, and clears the filters', async () => {
+    mockProjectAndDeployments();
+    const requested = [];
+    server.use(
+      http.get('*/api/v1/projects/:id/incidents', ({ request }) => {
+        const url = new URL(request.url);
+        requested.push(url.search);
+        const pageNumber = Number(url.searchParams.get('page'));
+        return HttpResponse.json(
+          page([incident({ id: `i${pageNumber}` })], {
+            page: pageNumber,
+            total: 30,
+            totalPages: 2,
+          }),
+        );
+      }),
+    );
+    renderWithProviders(<App />, { route });
+
+    expect(await screen.findByText('Page 1 of 2 · 30 incidents')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(await screen.findByText('Page 2 of 2 · 30 incidents')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+
+    await userEvent.selectOptions(screen.getByLabelText('Environment'), 'staging');
+    expect(await screen.findByText('Page 1 of 2 · 30 incidents')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await waitFor(() => expect(screen.getByLabelText('Environment')).toHaveValue(''));
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+    expect(screen.getByText('Page 1 of 2 · 30 incidents')).toBeInTheDocument();
+
+    // The unfiltered first page is still cached, so clearing needs no new request.
+    expect(requested).toEqual([
+      '?page=1&limit=20',
+      '?page=2&limit=20',
+      '?environment=staging&page=1&limit=20',
+    ]);
   });
 });

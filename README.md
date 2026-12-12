@@ -38,7 +38,7 @@ service wakes up.
   ingest API, like any other team's pipeline would.
 - **Shipped like a production service.** Deploys only after CI is green, a `/readyz` health check
   that pings the database, a non-root Docker image, and hashed assets cached for a year.
-- **420 tests** across the shared package, the API (against a real in-memory MongoDB) and the
+- **444 tests** across the shared package, the API (against a real in-memory MongoDB) and the
   React client, run with lint, format check and a Docker smoke test on every push.
 - **Built partly with Frigga's Code0.** The login and the dashboard were built with Code0; five
   activities are documented in [docs/CODE0.md](docs/CODE0.md).
@@ -451,11 +451,13 @@ npm test -w server       # API tests against an in-memory MongoDB
 npm test -w client       # React tests with a mocked network
 ```
 
-420 tests: 85 in the shared package, 196 for the API and 139 for the client.
+444 tests: 85 in the shared package, 203 for the API and 156 for the client.
 
 Server tests drive the real Express app with Supertest against a real (in-memory) MongoDB, so they
 check HTTP responses and database behaviour together. Client tests render real components and
-mock the API at the network level with MSW. Details, manual checks and the bug log are in
+mock the API at the network level with MSW. Before submitting, a production build was also
+checked end to end in a real browser: 56 API checks, 28 user flows, every page at five screen
+widths and an accessibility scan. Details, what that pass found and the bug log are in
 [docs/TESTING.md](docs/TESTING.md).
 
 ## Decisions and trade-offs

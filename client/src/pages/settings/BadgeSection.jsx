@@ -46,6 +46,7 @@ export function BadgeSection({ project }) {
           </div>
           <pre
             aria-label="Badge Markdown"
+            tabIndex={0}
             className="overflow-x-auto rounded-lg bg-code p-4 font-mono text-xs text-fg-secondary"
           >
             {markdown}

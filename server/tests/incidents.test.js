@@ -102,6 +102,16 @@ describe('POST /projects/:projectId/incidents', () => {
     ]);
   });
 
+  it('rejects a resolution in the future', async () => {
+    const res = await agent
+      .post(base)
+      .send(incident({ startedAt: '2026-12-10T10:00:00Z', resolvedAt: '2099-01-01T00:00:00Z' }))
+      .expect(400);
+    expect(res.body.error.details).toEqual([
+      { path: 'resolvedAt', message: 'Cannot be in the future' },
+    ]);
+  });
+
   it('rejects a start in the future', async () => {
     const res = await agent
       .post(base)
