@@ -116,3 +116,46 @@ export function dailySeries({ deployments, incidentsByDeployment, from, to }) {
   }
   return series;
 }
+
+/**
+ * Every deployment in [from, to) with what the dashboard needs to explain the numbers: when
+ * it shipped, whether it counts as failed and why ("status" when the deploy itself failed or
+ * was rolled back, "incident" when it shipped fine and then an incident blamed it), its lead
+ * time, and, for a failure, how long recovery took. Oldest first. The metrics above are
+ * worked out from exactly these rows, so a client can show the sum behind each one.
+ */
+export function deploymentTimeline({ deployments, incidentsByDeployment, from, to }) {
+  const incidentsOf = (deployment) => incidentsByDeployment.get(String(deployment._id)) ?? [];
+  return deployments
+    .filter((d) => d.deployedAt >= from && d.deployedAt < to)
+    .map((d) => {
+      const incidents = incidentsOf(d);
+      const failed = isFailedDeployment(d, incidents);
+      let cause = null;
+      if (d.status !== 'success') cause = 'status';
+      else if (incidents.length > 0) cause = 'incident';
+      return {
+        id: String(d._id),
+        deployedAt: d.deployedAt,
+        status: d.status,
+        commitSha: d.commitSha ?? null,
+        isHotfix: Boolean(d.isHotfix),
+        failed,
+        cause,
+        leadSeconds:
+          d.status === 'success' && d.committedAt
+            ? round(seconds(d.committedAt, d.deployedAt))
+            : null,
+        recoverySeconds: failed
+          ? round(recoverySeconds(d, incidents, deployments, incidentsOf))
+          : null,
+        incidents: incidents.map((incident) => ({
+          id: String(incident._id),
+          title: incident.title,
+          severity: incident.severity,
+          startedAt: incident.startedAt,
+          resolvedAt: incident.resolvedAt ?? null,
+        })),
+      };
+    });
+}

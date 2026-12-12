@@ -14,63 +14,38 @@ const metrics = (overrides = {}) => ({
   ...overrides,
 });
 
-// The list item for one metric, in the list of levels (the explainer table repeats the names).
-const levelOf = (metricLabel) =>
-  within(screen.getByRole('list', { name: 'Level of each metric' }))
-    .getByText(metricLabel)
-    .closest('li');
+const summary = () => screen.getByRole('region', { name: 'DORA level' });
+const explore = () => screen.getByRole('region', { name: 'Explore a metric' });
+
+// One deployment row as the metrics API's timeline returns it.
+const deployment = (id, fields = {}) => ({
+  id,
+  deployedAt: '2026-12-10T10:00:00.000Z',
+  status: 'success',
+  commitSha: `${id}abcdef`,
+  isHotfix: false,
+  failed: false,
+  cause: null,
+  leadSeconds: HOUR,
+  recoverySeconds: null,
+  incidents: [],
+  ...fields,
+});
 
 describe('PerformanceSummary', () => {
-  it('shows the overall level, each metric level and what to work on next', () => {
+  it('puts the level on the Low-to-Elite ladder and leads with the finding', () => {
     render(<PerformanceSummary metrics={metrics()} days={30} />);
 
-    const summary = screen.getByRole('region', { name: 'DORA performance level' });
-    // 10.5% of deployments failing is medium, and the weakest metric sets the overall level.
-    expect(within(summary).getAllByText('Medium')[0]).toBeInTheDocument();
-    expect(within(levelOf('Deployment frequency')).getByText('Elite')).toBeInTheDocument();
-    expect(within(levelOf('Change lead time')).getByText('Elite')).toBeInTheDocument();
-    expect(within(levelOf('Change fail rate')).getByText('Medium')).toBeInTheDocument();
-    expect(
-      within(levelOf('Failed deployment recovery time')).getByText('Elite'),
-    ).toBeInTheDocument();
-    expect(summary).toHaveTextContent('Focus next');
-    expect(summary).toHaveTextContent(
-      'Change fail rate' + 'To reach High, keep failed deployments to 10% or less.',
-    );
-    // 7 of 67 failed; High allows 6 of 67.
-    expect(summary).toHaveTextContent('1 fewer failed deployment out of 67 would make it High.');
-  });
-
-  it('places each rated metric on the scale with its value', () => {
-    render(<PerformanceSummary metrics={metrics()} days={30} />);
-    expect(levelOf('Change fail rate')).toHaveTextContent('10.5% Medium');
-    expect(levelOf('Deployment frequency')).toHaveTextContent('15.6 / week Elite');
-  });
-
-  it('draws each metric through the window, with the values in text', () => {
-    const point = (perWeek, rate) => ({
-      from: '2026-12-01T00:00:00.000Z',
-      to: '2026-12-06T00:00:00.000Z',
-      metrics: metrics({
-        deploymentFrequency: { total: 10, perWeek },
-        changeFailRate: { rate, failed: 1, total: 10 },
-      }),
-    });
-    render(
-      <PerformanceSummary
-        metrics={metrics()}
-        days={30}
-        trend={[point(14, 0.2), point(16.8, null), point(18.2, 0.1)]}
-      />,
-    );
-
-    expect(screen.getByText('Trend, 5-day steps')).toBeInTheDocument();
-    expect(levelOf('Deployment frequency')).toHaveTextContent(
-      'Trend, oldest first: 14.0 / week, 16.8 / week, 18.2 / week',
-    );
-    // A step with no deployments has no rate: it is a gap, not 0%.
-    expect(levelOf('Change fail rate')).toHaveTextContent(
-      'Trend, oldest first: 20.0%, No data, 10.0%',
+    // 10.5% of deployments failing is Medium, and the weakest metric sets the overall level.
+    const ladder = within(summary()).getByRole('list', { name: 'DORA levels, Low to Elite' });
+    expect(within(ladder).getByText('Medium')).toHaveAttribute('aria-current', 'step');
+    expect(within(ladder).getByText(/High/)).toHaveTextContent('High (next)');
+    expect(summary()).toHaveTextContent('Set by the weakest metric: change fail rate');
+    // Frequency and lead time are both Elite; 1 in 10 deployments fails.
+    expect(summary()).toHaveTextContent('Ships at Elite speed, but 1 in 10 deployments fails.');
+    expect(summary()).toHaveTextContent(
+      'That keeps it at Medium. To reach High, keep failed deployments to 10% or less. ' +
+        '1 fewer failed deployment out of 67 would make it High.',
     );
   });
 
@@ -84,7 +59,8 @@ describe('PerformanceSummary', () => {
         days={30}
       />,
     );
-    expect(screen.getByText('A median under 1d (now 2d) would make it Elite.')).toBeInTheDocument();
+    expect(summary()).toHaveTextContent('a typical change takes 2d to ship.');
+    expect(summary()).toHaveTextContent('A median under 1d (now 2d) would make it Elite.');
   });
 
   it('counts the deployments still needed when frequency is the constraint', () => {
@@ -98,30 +74,87 @@ describe('PerformanceSummary', () => {
       />,
     );
     // High needs one a week: 5 in 30 days.
-    expect(
-      screen.getByText('2 more deployments in 30 days would make it High.'),
-    ).toBeInTheDocument();
+    expect(summary()).toHaveTextContent('2 more deployments in 30 days would make it High.');
+    expect(summary()).toHaveTextContent(
+      'Changes ship at Elite pace, but it ships about 3 times a month.',
+    );
   });
 
   it('says so when every rated metric is elite', () => {
     render(<PerformanceSummary metrics={metrics({ changeFailRate: { rate: 0.03 } })} />);
-    expect(screen.getByText('Every rated metric is at the elite level.')).toBeInTheDocument();
-    expect(screen.queryByText(/Focus next/)).toBeNull();
+    expect(summary()).toHaveTextContent('Elite on every rated metric.');
+    expect(summary()).toHaveTextContent('Every rated metric is Elite');
+    expect(screen.queryByText(/That keeps it/)).toBeNull();
   });
 
-  it('shows No data for a metric that cannot be rated, without lowering the level', () => {
+  it('opens the explore panel on the metric holding the level back', () => {
+    render(<PerformanceSummary metrics={metrics()} days={30} />);
+    const tab = within(explore()).getByRole('tab', { selected: true });
+    expect(tab).toHaveTextContent('Fail rate, Medium');
+    expect(within(explore()).getByRole('tabpanel')).toHaveTextContent(
+      '7 failed67 deployments=10.5%',
+    );
+  });
+
+  it('draws the chosen metric through the window, with the values in text', async () => {
+    const user = userEvent.setup();
+    const point = (from, perWeek, rate) => ({
+      from,
+      to: from,
+      metrics: metrics({
+        deploymentFrequency: { total: 10, perWeek },
+        changeFailRate: { rate, failed: 1, total: 10 },
+      }),
+    });
     render(
       <PerformanceSummary
-        metrics={metrics({
-          changeFailRate: { rate: 0.03 },
-          failedDeploymentRecoveryTime: { medianSeconds: null, recovered: 0, unresolved: 0 },
-        })}
+        metrics={metrics()}
+        previous={metrics({ changeFailRate: { rate: 0.2, failed: 12, total: 60 } })}
+        days={30}
+        trend={[
+          point('2026-12-01T00:00:00.000Z', 14, 0.2),
+          point('2026-12-06T00:00:00.000Z', 16.8, null),
+          point('2026-12-11T00:00:00.000Z', 18.2, 0.1),
+        ]}
       />,
     );
-    expect(
-      within(levelOf('Failed deployment recovery time')).getByText('No data'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Every rated metric is at the elite level.')).toBeInTheDocument();
+
+    // A step with no deployments has no rate: it is a gap, not 0%.
+    const panel = within(explore()).getByRole('tabpanel');
+    expect(panel).toHaveTextContent('From Dec 1: 20.0%');
+    expect(panel).toHaveTextContent('From Dec 6: No data');
+    expect(panel).toHaveTextContent('Previous 30 days: 20.0%');
+
+    await user.click(within(explore()).getByRole('tab', { name: /Frequency/ }));
+    expect(within(explore()).getByRole('tabpanel')).toHaveTextContent('From Dec 11: 18.2 / week');
+  });
+
+  it('splits the failures by what made them count, from the deployments behind them', () => {
+    const timeline = [
+      deployment('a1', { status: 'failed', failed: true, cause: 'status', leadSeconds: null }),
+      deployment('b2', { failed: true, cause: 'incident', recoverySeconds: 1800 }),
+      deployment('c3', { failed: true, cause: 'incident' }),
+      deployment('d4'),
+      deployment('e5', { isHotfix: true }),
+    ];
+    render(
+      <PerformanceSummary
+        metrics={metrics({ changeFailRate: { rate: 0.6, failed: 3, total: 5 } })}
+        days={30}
+        trend={[
+          { from: '2026-12-01T00:00:00.000Z', to: '2026-12-31T00:00:00.000Z', metrics: metrics() },
+        ]}
+        timeline={timeline}
+      />,
+    );
+
+    const parts = within(explore()).getByRole('tabpanel');
+    expect(parts).toHaveTextContent('failed or rolled back1');
+    expect(parts).toHaveTextContent('shipped, then caused an incident2');
+    expect(parts).toHaveTextContent('shipped cleanly2');
+    // Low to Medium allows 20%: 1 of 5.
+    expect(parts).toHaveTextContent('failures allowed for Medium≤ 1');
+    expect(parts).toHaveTextContent('Each deployment on the same time axis');
   });
 
   it('renders nothing when no metric can be rated', () => {

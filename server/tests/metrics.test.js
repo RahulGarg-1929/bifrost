@@ -93,6 +93,40 @@ describe('GET /projects/:projectId/metrics', () => {
     expect(data.trend.at(-1).metrics.changeFailRate).toEqual({ rate: 1, failed: 1, total: 1 });
   });
 
+  it('lists the deployments behind the numbers, with why each failure counts', async () => {
+    const good = await report({
+      deployedAt: ago(10 * DAY_MS),
+      committedAt: ago(10 * DAY_MS + 2 * HOUR_MS),
+    });
+    const blamed = await report({ deployedAt: ago(5 * DAY_MS) });
+    await agent
+      .post(`${base}/incidents`)
+      .send({
+        title: 'Checkout errors',
+        severity: 'sev2',
+        environment: 'production',
+        causedByDeploymentId: blamed.id,
+        startedAt: ago(5 * DAY_MS - 10 * 60 * 1000),
+        resolvedAt: ago(5 * DAY_MS - 40 * 60 * 1000),
+      })
+      .expect(201);
+    await report({ deployedAt: ago(DAY_MS), status: 'rolled_back' });
+    await report({ deployedAt: ago(40 * DAY_MS) });
+
+    const { data } = (await agent.get(`${base}/metrics`).expect(200)).body;
+
+    expect(data.timeline).toHaveLength(data.metrics.deploymentFrequency.total);
+    expect(data.timeline.map((d) => d.cause)).toEqual([null, 'incident', 'status']);
+    expect(data.timeline.filter((d) => d.failed)).toHaveLength(data.metrics.changeFailRate.failed);
+    expect(data.timeline[0]).toMatchObject({ id: good.id, leadSeconds: 2 * 60 * 60 });
+    expect(data.timeline[1].recoverySeconds).toBe(30 * 60);
+    expect(data.timeline[1].incidents).toEqual([
+      expect.objectContaining({ title: 'Checkout errors', severity: 'sev2' }),
+    ]);
+    // Not fixed yet: counted as failed, not timed.
+    expect(data.timeline[2].recoverySeconds).toBeNull();
+  });
+
   it('returns nulls rather than zeros when there is no data', async () => {
     const res = await agent.get(`${base}/metrics`).expect(200);
     expect(res.body.data.metrics.changeFailRate.rate).toBeNull();

@@ -95,7 +95,7 @@
   /* A drill-down opening under the row or tile that asked for it. */
   --animate-unfold: unfold 260ms var(--ease-out-quart) both;
   --animate-confetti: confetti 2.8s linear var(--delay, 0ms) infinite;
-  --animate-draw: draw 900ms var(--ease-out-quart) both;
+  --animate-reveal: reveal 900ms var(--ease-out-quart) both;
 
   @keyframes enter {
     from {
@@ -140,9 +140,12 @@
       opacity: 0.6;
     }
   }
-  @keyframes draw {
+  @keyframes reveal {
     from {
-      stroke-dashoffset: 1;
+      clip-path: inset(-10% 100% -10% 0);
+    }
+    to {
+      clip-path: inset(-10% -2% -10% 0);
     }
   }
   @keyframes shimmer {
