@@ -21,21 +21,25 @@ export function MetricCard({ card, metric, previous, days, className }) {
   const direction = change && DIRECTIONS[change.direction];
 
   return (
-    <Card as="section" aria-labelledby={headingId} className={className}>
-      <h3 id={headingId} className="text-sm font-medium text-fg-muted">
+    <Card
+      as="section"
+      aria-labelledby={headingId}
+      className={cx('flex flex-col p-4! xl:row-span-4 xl:grid xl:grid-rows-subgrid', className)}
+    >
+      <h3 id={headingId} className="text-[13px] font-medium text-fg-subtle">
         {card.label}
       </h3>
       <p
         className={cx(
-          'mt-2 text-2xl font-semibold tracking-tight',
+          'mt-1.5 text-xl font-semibold tracking-tight',
           isMissing(value) ? 'text-fg-faint' : 'text-fg',
         )}
       >
         {card.format(value)}
       </p>
-      <p className="mt-1 text-sm text-fg-muted">{card.detail(metric, days)}</p>
+      <p className="mt-0.5 text-xs text-fg-subtle">{card.detail(metric, days)}</p>
       {change && (
-        <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-fg-subtle">
+        <p className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-xs text-fg-faint xl:mt-0">
           <Badge tone={direction.tone}>{direction.label}</Badge>
           <span>
             {change.direction !== 'unchanged' && `${card.formatDelta(change.delta)} `}

@@ -40,19 +40,19 @@ export function DeploymentsChart({ series, days }) {
         </ul>
       </div>
 
-      <div aria-hidden="true" className="mt-4 overflow-x-auto">
+      <div aria-hidden="true" className="mt-2.5 overflow-x-auto pt-1.5">
         <div className="min-w-[32rem]">
           <div className="flex h-40 gap-3">
-            <div className="flex w-6 flex-col justify-between text-right text-xs text-fg-subtle tabular-nums">
+            <div className="-my-1.5 flex w-6 flex-col justify-between text-right text-[11px] text-fg-faint tabular-nums">
               <span>{busiest}</span>
               <span>0</span>
             </div>
-            <div className="flex flex-1 items-end gap-px border-b border-line-strong">
+            <div className="flex flex-1 items-end gap-px border-b border-line-strong bg-[linear-gradient(to_bottom,var(--color-line-subtle)_1px,transparent_1px)] bg-size-[100%_25%] sm:gap-0.5 lg:gap-[3px]">
               {series.map((day) => (
                 <div
                   key={day.date}
                   title={describeDay(day)}
-                  className="flex h-full flex-1 flex-col justify-end gap-0.5 hover:bg-muted"
+                  className="flex h-full flex-1 flex-col justify-end gap-px rounded-t-sm transition-colors hover:bg-muted/60"
                 >
                   {day.deployments > day.failed && (
                     <div
@@ -71,7 +71,7 @@ export function DeploymentsChart({ series, days }) {
             </div>
           </div>
           {series.length > 0 && (
-            <div className="mt-1 ml-9 flex justify-between text-xs text-fg-subtle">
+            <div className="mt-1.5 ml-9 flex justify-between text-[11px] text-fg-faint">
               <span>{formatDay(series[0].date)}</span>
               <span>{formatDay(series.at(-1).date)}</span>
             </div>
@@ -79,7 +79,7 @@ export function DeploymentsChart({ series, days }) {
         </div>
       </div>
 
-      <p className="mt-3 text-xs text-fg-subtle">Days are in UTC.</p>
+      <p className="mt-3 text-xs text-fg-faint">Days are in UTC.</p>
 
       {/* sr-only goes on a wrapper: a table ignores the 1px size and would stretch the page. */}
       <div className="sr-only">

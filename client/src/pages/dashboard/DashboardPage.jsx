@@ -13,15 +13,15 @@ import { PerformanceSummary } from './PerformanceSummary.jsx';
 
 const DEFAULT_DAYS = METRIC_WINDOWS[0];
 
-// Five cards with no empty slot: on wide screens a six-column grid puts three cards on top
-// and two wider ones below; on two columns the fifth card takes the whole last row.
-// Full class names, so Tailwind finds them when it scans the source.
+// Five cards with no empty slot: one row of five on wide screens; in between, a six-column
+// grid puts three cards on top and two wider ones below; on two columns the fifth card takes
+// the whole last row. Full class names, so Tailwind finds them when it scans the source.
 const CARD_SPANS = [
-  'lg:col-span-2',
-  'lg:col-span-2',
-  'lg:col-span-2',
-  'lg:col-span-3',
-  'sm:col-span-2 lg:col-span-3',
+  'lg:col-span-2 xl:col-span-1',
+  'lg:col-span-2 xl:col-span-1',
+  'lg:col-span-2 xl:col-span-1',
+  'lg:col-span-3 xl:col-span-1',
+  'sm:col-span-2 lg:col-span-3 xl:col-span-1',
 ];
 
 /**
@@ -65,19 +65,19 @@ export function DashboardPage() {
 
   return (
     <section aria-labelledby="dashboard-heading">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <h2 id="dashboard-heading" className="text-lg font-semibold">
           Delivery metrics
         </h2>
-        <div className="flex flex-wrap items-end gap-4">
-          <div>
-            <p id={windowLabelId} className="text-[13px] font-medium text-fg-muted">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <div className="flex items-center gap-2.5">
+            <p id={windowLabelId} className="text-[13px] text-fg-subtle max-sm:sr-only">
               Window
             </p>
             <div
               role="group"
               aria-labelledby={windowLabelId}
-              className="mt-1 flex h-9 items-center gap-0.5 rounded-lg border border-line-strong bg-frame p-0.5 [&>button]:h-7 [&>button]:px-3 [&>button]:text-[13px] [&>button[aria-pressed=false]]:border-transparent [&>button[aria-pressed=false]]:bg-transparent [&>button[aria-pressed=false]]:shadow-none"
+              className="flex h-9 items-center gap-0.5 rounded-lg border border-line-strong bg-frame p-0.5 [&>button]:h-7 [&>button]:px-3 [&>button]:text-[13px] [&>button[aria-pressed=false]]:border-transparent [&>button[aria-pressed=false]]:bg-transparent [&>button[aria-pressed=false]]:shadow-none"
             >
               {METRIC_WINDOWS.map((option) => (
                 <Button
@@ -96,7 +96,7 @@ export function DashboardPage() {
             value={environment}
             options={project.environments.map((env) => ({ value: env, label: env }))}
             onChange={(event) => updateParams({ environment: event.target.value })}
-            className="w-48"
+            className="flex items-center gap-2.5 max-sm:[&_label]:sr-only [&_label]:font-normal [&_label]:text-fg-subtle [&>div]:mt-0 [&>div]:w-40"
           />
         </div>
       </div>
@@ -133,7 +133,7 @@ export function DashboardPage() {
             <>
               <PerformanceSummary metrics={data.metrics} days={data.days} trend={data.trend} />
               <InsightsPanel insights={data.insights} />
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 xl:grid-cols-5 xl:gap-y-0">
                 {METRIC_CARDS.map((card, index) => (
                   <MetricCard
                     key={card.key}
