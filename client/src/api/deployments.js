@@ -32,6 +32,20 @@ export function useDeployment(projectId, deploymentId) {
   });
 }
 
+/**
+ * What happened after one deployment: the incidents it caused and how it recovered. Loaded
+ * when its row is opened.
+ */
+export function useDeploymentStory(projectId, deploymentId) {
+  return useQuery({
+    queryKey: [...deploymentKeys.all(projectId), 'story', deploymentId],
+    queryFn: ({ signal }) =>
+      apiFetch(`/api/v1/projects/${projectId}/deployments/${deploymentId}/story`, {
+        signal,
+      }).then((res) => res.data),
+  });
+}
+
 // A change to deployments changes the metrics, and deleting one unlinks its incidents,
 // so every mutation refreshes the project's data.
 export function useCreateDeployment(projectId) {

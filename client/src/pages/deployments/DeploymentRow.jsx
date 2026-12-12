@@ -14,13 +14,9 @@ import {
   useToast,
 } from '../../components/ui/index.js';
 import { cx } from '../../components/ui/cx.js';
-import {
-  formatDateTime,
-  formatDuration,
-  formatRelative,
-  formatTime,
-  shortSha,
-} from '../../lib/format.js';
+import { formatDateTime, formatRelative, formatTime, shortSha } from '../../lib/format.js';
+import { DeploymentStory } from './DeploymentStory.jsx';
+import { LeadTimeBar } from './LeadTimeBar.jsx';
 import { DEPLOYMENT_COLUMNS, SOURCE_LABELS, STATUS_LABELS, STATUS_OPTIONS } from './labels.js';
 
 // The mutation's own error state shows the message next to the row.
@@ -51,8 +47,16 @@ export function DeploymentRow({ projectId, deployment }) {
             >
               {STATUS_LABELS[deployment.status]}
             </span>
-            {/* Neutral: blue is the Elite level everywhere else in the app. */}
-            {deployment.isHotfix && <Badge tone="slate">Hotfix</Badge>}
+            {deployment.causedIncidents > 0 && (
+              <Badge tone="red">
+                Caused{' '}
+                {deployment.causedIncidents === 1
+                  ? 'an incident'
+                  : `${deployment.causedIncidents} incidents`}
+              </Badge>
+            )}
+            {/* Violet: the one colour that is not a DORA level. */}
+            {deployment.isHotfix && <Badge tone="violet">Hotfix</Badge>}
           </span>
         </Td>
         <Td>
@@ -88,7 +92,7 @@ export function DeploymentRow({ projectId, deployment }) {
           </Tooltip>
         </Td>
         <Td className="hidden whitespace-nowrap text-fg-secondary md:table-cell">
-          {formatDuration(deployment.leadTimeSeconds)}
+          <LeadTimeBar seconds={deployment.leadTimeSeconds} />
         </Td>
         <Td className="hidden text-fg-subtle lg:table-cell">
           <span className="flex items-center gap-1.5">
@@ -106,8 +110,11 @@ export function DeploymentRow({ projectId, deployment }) {
       </tr>
       {isOpen && (
         <tr id={detailsId}>
-          <td colSpan={DEPLOYMENT_COLUMNS} className="animate-enter bg-subtle/50 px-5 pt-2 pb-5">
-            <DeploymentDetails projectId={projectId} deployment={deployment} />
+          <td colSpan={DEPLOYMENT_COLUMNS} className="animate-unfold bg-subtle/50 px-5 pt-3 pb-5">
+            <DeploymentStory projectId={projectId} deployment={deployment} />
+            <div className="mt-5 border-t border-line-subtle pt-4">
+              <DeploymentDetails projectId={projectId} deployment={deployment} />
+            </div>
           </td>
         </tr>
       )}

@@ -176,3 +176,60 @@ describe('deleting the project', () => {
     expect(await Deployment.countDocuments({ projectId: project.id })).toBe(0);
   });
 });
+
+describe('GET /projects/:projectId/deployments/:id/story', () => {
+  const at = (minutes) => new Date(Date.UTC(2026, 11, 10, 10, minutes)).toISOString();
+
+  it('tells a clean deployment apart from a failed one', async () => {
+    const clean = await ingest({ externalId: 'clean', deployedAt: at(0) });
+    const res = await agent.get(`${base}/${clean.id}/story`).expect(200);
+    expect(res.body.data).toEqual({
+      failed: false,
+      incidents: [],
+      recoverySeconds: null,
+      fixedBy: null,
+    });
+  });
+
+  it('follows a deployment from its incident to the fix that recovered it', async () => {
+    const bad = await ingest({ externalId: 'bad', deployedAt: at(0) });
+    await agent
+      .post(`/api/v1/projects/${project.id}/incidents`)
+      .send({
+        title: 'Broken layout on Safari',
+        severity: 'sev3',
+        environment: 'production',
+        causedByDeploymentId: bad.id,
+        startedAt: at(12),
+        resolvedAt: at(96),
+      })
+      .expect(201);
+    const hotfix = await ingest({ externalId: 'fix', deployedAt: at(80), isHotfix: true });
+
+    const { data } = (await agent.get(`${base}/${bad.id}/story`).expect(200)).body;
+    expect(data.failed).toBe(true);
+    expect(data.incidents).toEqual([
+      expect.objectContaining({ title: 'Broken layout on Safari', severity: 'sev3' }),
+    ]);
+    // With an incident, recovery runs from its start to its end: 84 minutes.
+    expect(data.recoverySeconds).toBe(84 * 60);
+    expect(data.fixedBy).toMatchObject({ id: hotfix.id, isHotfix: true });
+
+    // The list says which deployment caused it.
+    const list = (await agent.get(base).expect(200)).body.data;
+    expect(list.map((d) => [d.id, d.causedIncidents])).toEqual([
+      [hotfix.id, 0],
+      [bad.id, 1],
+    ]);
+  });
+
+  it('times a failed deploy without incidents to the next healthy one', async () => {
+    const bad = await ingest({ externalId: 'red', deployedAt: at(0), status: 'failed' });
+    await ingest({ externalId: 'also-red', deployedAt: at(10), status: 'rolled_back' });
+    const good = await ingest({ externalId: 'green', deployedAt: at(30) });
+
+    const { data } = (await agent.get(`${base}/${bad.id}/story`).expect(200)).body;
+    expect(data.recoverySeconds).toBe(30 * 60);
+    expect(data.fixedBy.id).toBe(good.id);
+  });
+});

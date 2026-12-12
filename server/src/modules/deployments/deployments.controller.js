@@ -1,6 +1,7 @@
 import {
   createDeployment,
   deleteDeployment,
+  deploymentStory,
   findDeployment,
   listDeployments,
   updateDeployment,
@@ -18,6 +19,11 @@ export async function create(req, res) {
 
 export async function show(req, res) {
   res.json({ data: await findDeployment(req.project, req.valid.params.deploymentId) });
+}
+
+export async function story(req, res) {
+  const deployment = await findDeployment(req.project, req.valid.params.deploymentId);
+  res.json({ data: await deploymentStory(req.project, deployment) });
 }
 
 export async function update(req, res) {

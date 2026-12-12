@@ -74,6 +74,9 @@ describe('GET /api/v1/projects/overview', () => {
     // One deployment in 30 days is under one a month: Low, and frequency is the constraint.
     expect(overview.level).toBe('low');
     expect(overview.constraint).toBe('deploymentFrequency');
+    // The values behind the level come along, with each metric's own level.
+    expect(overview.metrics.deploymentFrequency.total).toBe(1);
+    expect(overview.levels.deploymentFrequency).toBe('low');
     expect(overview.series).toHaveLength(30);
     expect(overview.series.reduce((sum, day) => sum + day.deployments, 0)).toBe(1);
   });
