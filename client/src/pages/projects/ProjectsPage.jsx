@@ -20,7 +20,7 @@ export function ProjectsPage() {
       {isCreating && <CreateProjectForm onCancel={() => setIsCreating(false)} />}
 
       {isPending && (
-        <p role="status" className="flex items-center gap-2 text-sm text-slate-600">
+        <p role="status" className="flex items-center gap-2 text-sm text-fg-muted">
           <Spinner /> Loading projects...
         </p>
       )}
@@ -34,7 +34,7 @@ export function ProjectsPage() {
       {projects?.length === 0 && !isCreating && (
         <Card className="text-center">
           <h2 className="font-semibold">No projects yet</h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-fg-muted">
             Create one, then add an API key so your CI pipeline can report deployments.
           </p>
           <Button className="mt-4" onClick={() => setIsCreating(true)}>
@@ -60,18 +60,18 @@ function ProjectCard({ project }) {
   return (
     <Link
       to={`/projects/${project.id}`}
-      className="block h-full rounded-xl border border-slate-200 bg-white p-5 transition hover:border-indigo-300 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-indigo-600"
+      className="block h-full rounded-lg border border-line bg-surface p-5 transition-colors hover:border-line-strong hover:bg-subtle focus-visible:outline-2 focus-visible:outline-link"
     >
-      <h2 className="font-semibold text-slate-900">{project.name}</h2>
-      <p className="font-mono text-xs text-slate-500">{project.slug}</p>
+      <h2 className="font-semibold text-fg">{project.name}</h2>
+      <p className="font-mono text-xs text-fg-subtle">{project.slug}</p>
       {project.description && (
-        <p className="mt-2 line-clamp-2 text-sm text-slate-600">{project.description}</p>
+        <p className="mt-2 line-clamp-2 text-sm text-fg-muted">{project.description}</p>
       )}
       <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Environments">
         {project.environments.map((environment) => (
           <li
             key={environment}
-            className="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-700"
+            className="rounded-md bg-muted px-2 py-0.5 text-xs text-fg-secondary"
           >
             {environment}
           </li>

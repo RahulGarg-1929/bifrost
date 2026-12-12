@@ -53,7 +53,7 @@ export function RecordDeploymentForm({ project, onDone }) {
       <h2 id="record-deployment-heading" className="text-lg font-semibold">
         Record a deployment
       </h2>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-fg-muted">
         Most deployments arrive from CI. Use this for one that was not reported.
       </p>
 

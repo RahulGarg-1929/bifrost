@@ -1,1 +1,94 @@
 @import 'tailwindcss';
+/* Self-hosted variable fonts, bundled by Vite: no request to a font CDN. */
+@import '@fontsource-variable/schibsted-grotesk';
+@import '@fontsource-variable/jetbrains-mono';
+
+/*
+ * Bifrost's theme: "night bridge".
+ *
+ * Components name what a colour is for (bg-surface, text-fg-muted, border-line), never which
+ * colour it is, so the whole look lives in this one block.
+ *
+ * - Neutrals are a deep navy, every step tinted toward the same hue (264), from the page
+ *   (canvas) up to raised controls (muted). Text runs the other way, from fg (near white) down
+ *   to fg-faint, and every text step except fg-faint passes WCAG AA on surface.
+ * - The interface itself stays monochrome. Colour is kept for meaning: the four DORA levels.
+ *   Low, Medium, High and Elite are red, amber, green and blue, which is the rainbow's own
+ *   order; Bifrost is the rainbow bridge, so the brand mark is that same scale.
+ * - Status colours reuse the level colours: ok is High's green, bad is Low's red, warn is
+ *   Medium's amber. Soft backgrounds use opacity (bg-ok/10), so there are no extra tokens.
+ *
+ * Colours are OKLCH, so equal lightness numbers look equally light across hues.
+ */
+@theme {
+  --font-sans: 'Schibsted Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Surfaces, darkest first. */
+  --color-code: oklch(0.15 0.035 264);
+  --color-canvas: oklch(0.18 0.04 264);
+  --color-surface: oklch(0.215 0.042 264);
+  --color-subtle: oklch(0.24 0.043 264);
+  --color-muted: oklch(0.27 0.044 264);
+
+  /* Lines. */
+  --color-line-subtle: oklch(0.265 0.04 264);
+  --color-line: oklch(0.315 0.04 264);
+  --color-line-strong: oklch(0.4 0.04 264);
+
+  /* Text, strongest first. */
+  --color-fg: oklch(0.965 0.008 264);
+  --color-fg-secondary: oklch(0.88 0.014 264);
+  --color-fg-muted: oklch(0.8 0.018 264);
+  --color-fg-subtle: oklch(0.72 0.025 264);
+  --color-fg-faint: oklch(0.62 0.03 264);
+
+  /* The primary action is the brightest thing on screen, not a brand colour. */
+  --color-primary: oklch(0.965 0.008 264);
+  --color-primary-hover: oklch(0.86 0.014 264);
+  --color-link: oklch(0.8 0.1 245);
+
+  /* The DORA levels: the only saturated colours in the app. */
+  --color-level-low: oklch(0.72 0.17 25);
+  --color-level-medium: oklch(0.83 0.14 78);
+  --color-level-high: oklch(0.8 0.15 152);
+  --color-level-elite: oklch(0.78 0.12 245);
+
+  --color-ok: var(--color-level-high);
+  --color-bad: var(--color-level-low);
+  --color-warn: var(--color-level-medium);
+  --color-caution: oklch(0.76 0.15 52);
+
+  /* Bars in charts that are not a level or a status: successful deployments. */
+  --color-series: oklch(0.62 0.06 258);
+}
+
+@layer base {
+  :root {
+    /* Native controls (select menus, date pickers, scrollbars) draw in their dark style. */
+    color-scheme: dark;
+  }
+
+  ::selection {
+    background-color: oklch(0.78 0.12 245 / 0.35);
+  }
+
+  /* Numbers that sit in columns or change in place keep the same width. */
+  code,
+  kbd,
+  samp,
+  .font-mono {
+    font-variant-ligatures: none;
+  }
+}
+
+/* The four level colours side by side, Low to Elite: a hairline under the app's header. */
+@utility bg-spectrum {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-level-low) 0 25%,
+    var(--color-level-medium) 25% 50%,
+    var(--color-level-high) 50% 75%,
+    var(--color-level-elite) 75% 100%
+  );
+}

@@ -8,10 +8,10 @@ const REPORT_URL = 'https://services.google.com/fh/files/misc/2024_final_dora_re
 // The level is always written out, so it never depends on colour alone.
 const LEVEL_TONES = { elite: 'indigo', high: 'green', medium: 'amber', low: 'red' };
 const LEVEL_TEXT = {
-  elite: 'text-indigo-700',
-  high: 'text-emerald-700',
-  medium: 'text-amber-700',
-  low: 'text-red-700',
+  elite: 'text-link',
+  high: 'text-ok',
+  medium: 'text-warn',
+  low: 'text-bad',
 };
 
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -35,17 +35,17 @@ export function PerformanceSummary({ metrics }) {
     <Card as="section" aria-labelledby={headingId}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h3 id={headingId} className="text-sm font-medium text-slate-600">
+          <h3 id={headingId} className="text-sm font-medium text-fg-muted">
             DORA performance level
           </h3>
           <p className={cx('mt-1 text-2xl font-semibold tracking-tight', LEVEL_TEXT[overall])}>
             {DORA_LEVEL_LABELS[overall]}
           </p>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-fg-muted">
             Set by the weakest of the four rated metrics.
           </p>
         </div>
-        <p className="max-w-sm text-sm text-slate-700">
+        <p className="max-w-sm text-sm text-fg-secondary">
           {next ? (
             <>
               <span className="font-medium">Focus next: {DORA_BENCHMARKS[constraint].label}.</span>{' '}
@@ -66,23 +66,23 @@ export function PerformanceSummary({ metrics }) {
             key={key}
             className={cx(
               'flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm',
-              key === constraint && next ? 'border-amber-300 bg-amber-50/50' : 'border-slate-200',
+              key === constraint && next ? 'border-warn/40 bg-warn/5' : 'border-line',
             )}
           >
-            <span className="text-slate-700">{benchmark.label}</span>
+            <span className="text-fg-secondary">{benchmark.label}</span>
             <LevelBadge level={levels[key]} />
           </li>
         ))}
       </ul>
 
-      <details className="mt-4 text-sm text-slate-600">
-        <summary className="cursor-pointer font-medium text-indigo-600 hover:underline">
+      <details className="mt-4 text-sm text-fg-muted">
+        <summary className="cursor-pointer font-medium text-link hover:underline">
           How levels are worked out
         </summary>
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[36rem] text-left text-xs">
             <caption className="sr-only">What each DORA level takes</caption>
-            <thead className="text-slate-500">
+            <thead className="text-fg-subtle">
               <tr>
                 <th scope="col" className="py-1 pr-3 font-medium">
                   Metric
@@ -94,10 +94,10 @@ export function PerformanceSummary({ metrics }) {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-line-subtle">
               {Object.entries(DORA_BENCHMARKS).map(([key, benchmark]) => (
                 <tr key={key}>
-                  <th scope="row" className="py-1.5 pr-3 font-medium text-slate-700">
+                  <th scope="row" className="py-1.5 pr-3 font-medium text-fg-secondary">
                     {benchmark.label}
                   </th>
                   {['elite', 'high', 'medium'].map((level) => (

@@ -30,12 +30,12 @@ export function DeploymentsChart({ series, days }) {
         <h3 id={headingId} className="font-semibold">
           Deployments per day
         </h3>
-        <ul aria-hidden="true" className="flex gap-4 text-xs text-slate-600">
+        <ul aria-hidden="true" className="flex gap-4 text-xs text-fg-muted">
           <li className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-indigo-500" /> Succeeded
+            <span className="h-2.5 w-2.5 rounded-sm bg-series" /> Succeeded
           </li>
           <li className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-red-500" /> Failed
+            <span className="h-2.5 w-2.5 rounded-sm bg-bad" /> Failed
           </li>
         </ul>
       </div>
@@ -43,26 +43,26 @@ export function DeploymentsChart({ series, days }) {
       <div aria-hidden="true" className="mt-4 overflow-x-auto">
         <div className="min-w-[32rem]">
           <div className="flex h-40 gap-3">
-            <div className="flex w-6 flex-col justify-between text-right text-xs text-slate-500 tabular-nums">
+            <div className="flex w-6 flex-col justify-between text-right text-xs text-fg-subtle tabular-nums">
               <span>{busiest}</span>
               <span>0</span>
             </div>
-            <div className="flex flex-1 items-end gap-px border-b border-slate-300">
+            <div className="flex flex-1 items-end gap-px border-b border-line-strong">
               {series.map((day) => (
                 <div
                   key={day.date}
                   title={describeDay(day)}
-                  className="flex h-full flex-1 flex-col justify-end gap-0.5 hover:bg-slate-100"
+                  className="flex h-full flex-1 flex-col justify-end gap-0.5 hover:bg-muted"
                 >
                   {day.deployments > day.failed && (
                     <div
-                      className="bg-indigo-500 first:rounded-t-sm"
+                      className="bg-series first:rounded-t-sm"
                       style={{ height: percentOf(day.deployments - day.failed) }}
                     />
                   )}
                   {day.failed > 0 && (
                     <div
-                      className="bg-red-500 first:rounded-t-sm"
+                      className="bg-bad first:rounded-t-sm"
                       style={{ height: percentOf(day.failed) }}
                     />
                   )}
@@ -71,7 +71,7 @@ export function DeploymentsChart({ series, days }) {
             </div>
           </div>
           {series.length > 0 && (
-            <div className="mt-1 ml-9 flex justify-between text-xs text-slate-500">
+            <div className="mt-1 ml-9 flex justify-between text-xs text-fg-subtle">
               <span>{formatDay(series[0].date)}</span>
               <span>{formatDay(series.at(-1).date)}</span>
             </div>
@@ -79,7 +79,7 @@ export function DeploymentsChart({ series, days }) {
         </div>
       </div>
 
-      <p className="mt-3 text-xs text-slate-500">Days are in UTC.</p>
+      <p className="mt-3 text-xs text-fg-subtle">Days are in UTC.</p>
 
       <table className="sr-only">
         <caption>Deployments per day, last {days} days. Days are in UTC.</caption>

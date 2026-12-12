@@ -15,7 +15,7 @@ export function ApiKeysSection({ projectId }) {
       <h2 id="api-keys-heading" className="text-lg font-semibold">
         API keys
       </h2>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-fg-muted">
         Your CI pipeline sends deployments with a key. A key only works for this project, and
         Bifrost stores only a hash of it.
       </p>
@@ -23,7 +23,7 @@ export function ApiKeysSection({ projectId }) {
       <CreateKeyForm projectId={projectId} />
 
       {isPending && (
-        <p role="status" className="mt-6 flex items-center gap-2 text-sm text-slate-600">
+        <p role="status" className="mt-6 flex items-center gap-2 text-sm text-fg-muted">
           <Spinner /> Loading keys...
         </p>
       )}
@@ -32,11 +32,11 @@ export function ApiKeysSection({ projectId }) {
           {error.message}
         </Alert>
       )}
-      {keys?.length === 0 && <p className="mt-6 text-sm text-slate-600">No keys yet.</p>}
+      {keys?.length === 0 && <p className="mt-6 text-sm text-fg-muted">No keys yet.</p>}
       {keys?.length > 0 && (
         <div className="mt-6 overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-xs tracking-wide text-slate-500 uppercase">
+            <thead className="text-xs text-fg-subtle">
               <tr>
                 <th scope="col" className="py-2 pr-4 font-medium">
                   Name
@@ -87,15 +87,15 @@ function CreateKeyForm({ projectId }) {
 
   if (newKey) {
     return (
-      <div className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-        <h3 className="font-semibold text-emerald-900">Copy the key for {newKey.name} now</h3>
-        <p className="mt-1 text-sm text-emerald-900">
+      <div className="mt-6 rounded-lg border border-ok/30 bg-ok/10 p-4">
+        <h3 className="font-semibold text-ok">Copy the key for {newKey.name} now</h3>
+        <p className="mt-1 text-sm text-ok">
           This is the only time it is shown. If you lose it, revoke it and create a new one.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <code
             aria-label="New API key"
-            className="rounded border border-emerald-200 bg-white px-2 py-1 font-mono text-xs break-all text-slate-900"
+            className="rounded border border-ok/30 bg-surface px-2 py-1 font-mono text-xs break-all text-fg"
           >
             {newKey.key}
           </code>
@@ -135,8 +135,8 @@ function KeyRow({ projectId, apiKey }) {
   const isRevoked = Boolean(apiKey.revokedAt);
 
   return (
-    <tr className="border-t border-slate-100 align-top">
-      <td className="py-3 pr-4 font-medium text-slate-900">{apiKey.name}</td>
+    <tr className="border-t border-line-subtle align-top">
+      <td className="py-3 pr-4 font-medium text-fg">{apiKey.name}</td>
       <td className="py-3 pr-4 font-mono text-xs">{apiKey.prefix}…</td>
       <td className="py-3 pr-4 whitespace-nowrap">{formatDateTime(apiKey.createdAt)}</td>
       <td className="py-3 pr-4 whitespace-nowrap">
@@ -151,7 +151,7 @@ function KeyRow({ projectId, apiKey }) {
         )}
         {!isRevoked && isConfirming && (
           <div className="flex flex-wrap items-center justify-end gap-2">
-            <span className="text-sm text-slate-700">Pipelines using it will stop working.</span>
+            <span className="text-sm text-fg-secondary">Pipelines using it will stop working.</span>
             <Button
               variant="danger"
               size="sm"
@@ -166,7 +166,7 @@ function KeyRow({ projectId, apiKey }) {
           </div>
         )}
         {revokeKey.error && (
-          <p role="alert" className="mt-1 text-sm text-red-700">
+          <p role="alert" className="mt-1 text-sm text-bad">
             {revokeKey.error.message}
           </p>
         )}

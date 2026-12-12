@@ -70,7 +70,7 @@ export function DashboardPage() {
         </h2>
         <div className="flex flex-wrap items-end gap-4">
           <div>
-            <p id={windowLabelId} className="text-sm font-medium text-slate-700">
+            <p id={windowLabelId} className="text-sm font-medium text-fg-secondary">
               Window
             </p>
             <div role="group" aria-labelledby={windowLabelId} className="mt-1 flex gap-1">
@@ -97,7 +97,7 @@ export function DashboardPage() {
       </div>
 
       {isPending && (
-        <p role="status" className="flex items-center gap-2 text-sm text-slate-600">
+        <p role="status" className="flex items-center gap-2 text-sm text-fg-muted">
           <Spinner /> Loading metrics...
         </p>
       )}
@@ -116,9 +116,9 @@ export function DashboardPage() {
           {isEmpty ? (
             <Card className="text-center">
               <h3 className="font-semibold">No deployments in the last {data.days} days</h3>
-              <p className="mt-1 text-sm text-slate-600">
+              <p className="mt-1 text-sm text-fg-muted">
                 Nothing was deployed to {data.environment} in this window.{' '}
-                <Link to="settings" className="font-medium text-indigo-600 hover:underline">
+                <Link to="settings" className="font-medium text-link hover:underline">
                   Connect CI in Settings
                 </Link>{' '}
                 to record every deployment automatically, or try another window or environment.

@@ -1,9 +1,9 @@
 import { cx } from './cx.js';
 
 const TONES = {
-  error: 'border-red-200 bg-red-50 text-red-800',
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-  info: 'border-indigo-200 bg-indigo-50 text-indigo-800',
+  error: 'border-bad/30 bg-bad/10 text-bad',
+  success: 'border-ok/30 bg-ok/10 text-ok',
+  info: 'border-link/30 bg-link/10 text-fg-secondary',
 };
 
 /**
@@ -14,7 +14,7 @@ export function Alert({ tone = 'info', title, className, children }) {
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={cx('rounded-lg border px-4 py-3 text-sm', TONES[tone], className)}
+      className={cx('rounded-md border px-4 py-3 text-sm', TONES[tone], className)}
     >
       {title && <p className="font-medium">{title}</p>}
       {children && <div className={cx(title && 'mt-1')}>{children}</div>}

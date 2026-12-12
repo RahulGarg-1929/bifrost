@@ -76,7 +76,7 @@ export function IncidentsPage() {
       </div>
 
       {isPending && (
-        <p role="status" className="flex items-center gap-2 text-sm text-slate-600">
+        <p role="status" className="flex items-center gap-2 text-sm text-fg-muted">
           <Spinner /> Loading incidents...
         </p>
       )}
@@ -92,7 +92,7 @@ export function IncidentsPage() {
           <h3 className="font-semibold">
             {isFiltered ? 'No incidents match these filters' : 'No incidents recorded'}
           </h3>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-fg-muted">
             {isFiltered
               ? 'Try another status, severity or environment.'
               : 'When something breaks for users, open an incident and link the deployment that caused it.'}
@@ -101,9 +101,9 @@ export function IncidentsPage() {
       )}
 
       {incidents.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white px-4">
+        <div className="overflow-x-auto rounded-lg border border-line bg-surface px-4">
           <table className={`w-full text-left text-sm ${isPlaceholderData ? 'opacity-60' : ''}`}>
-            <thead className="text-xs tracking-wide text-slate-500 uppercase">
+            <thead className="text-xs text-fg-subtle">
               <tr>
                 <th scope="col" className="py-3 pr-4 font-medium">
                   Started

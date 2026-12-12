@@ -3,6 +3,7 @@ import { DEMO_ACCOUNT } from '@bifrost/shared';
 import { useState } from 'react';
 import { useLogout, useMe } from '../api/auth.js';
 import { ApiStatus } from './ApiStatus.jsx';
+import { BrandMark } from './BrandMark.jsx';
 import { isUnauthenticated } from '../api/errors.js';
 import { Alert, Button, Spinner } from './ui/index.js';
 
@@ -23,7 +24,7 @@ export function Layout() {
   if (isLoggingOut) {
     return (
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <p role="status" className="flex items-center gap-2 text-sm text-slate-600">
+        <p role="status" className="flex items-center gap-2 text-sm text-fg-muted">
           <Spinner /> Logging out...
         </p>
       </main>
@@ -39,7 +40,7 @@ function AuthenticatedLayout({ location, logout, onLogout }) {
   if (me.isPending) {
     return (
       <main className="mx-auto max-w-6xl px-4 py-8">
-        <p role="status" className="flex items-center gap-2 text-sm text-slate-600">
+        <p role="status" className="flex items-center gap-2 text-sm text-fg-muted">
           <Spinner /> Checking your session...
         </p>
       </main>
@@ -65,26 +66,27 @@ function AuthenticatedLayout({ location, logout, onLogout }) {
       {/* Lets keyboard users jump past the header; it only shows when focused. */}
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-canvas"
       >
         Skip to main content
       </a>
-      <header className="border-b border-slate-200 bg-white">
+      <div aria-hidden="true" className="h-0.5 bg-spectrum" />
+      <header className="border-b border-line">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
-          <Link to="/projects" className="flex items-center gap-2 font-semibold">
-            <img src="/favicon.svg" alt="" className="h-6 w-6" />
+          <Link to="/projects" className="flex items-center gap-2 font-semibold tracking-tight">
+            <BrandMark className="h-7 w-7" />
             Bifrost
           </Link>
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-slate-600">{me.data.name}</span>
-            <Button size="sm" variant="secondary" isLoading={logout.isPending} onClick={onLogout}>
+          <div className="flex items-center gap-2">
+            <span className="text-sm text-fg-subtle">{me.data.name}</span>
+            <Button size="sm" variant="ghost" isLoading={logout.isPending} onClick={onLogout}>
               Log out
             </Button>
           </div>
         </div>
       </header>
       {me.data.email === DEMO_ACCOUNT.email && (
-        <p className="border-b border-indigo-100 bg-indigo-50 px-4 py-2 text-center text-sm text-indigo-900">
+        <p className="border-b border-line bg-surface px-4 py-2 text-center text-[13px] text-fg-muted">
           You are in the shared demo account. Adding deployments, incidents and keys works; deleting
           and renaming are switched off so the demo stays intact.
         </p>

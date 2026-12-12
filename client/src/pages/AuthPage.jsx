@@ -72,14 +72,14 @@ export function LoginPage() {
       footer={
         <>
           Don&apos;t have an account?{' '}
-          <Link to="/register" className="font-medium text-indigo-600 hover:underline">
+          <Link to="/register" className="font-medium text-link hover:underline">
             Sign up
           </Link>
         </>
       }
       aside={
         <Card className="mt-6 text-center">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-fg-muted">
             Just looking? The demo account has two projects with 180 days of history.
           </p>
           <Button
@@ -151,7 +151,7 @@ export function RegisterPage() {
       footer={
         <>
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-indigo-600 hover:underline">
+          <Link to="/login" className="font-medium text-link hover:underline">
             Log in
           </Link>
         </>
@@ -200,7 +200,7 @@ function AuthForm({
         <img src="/favicon.svg" alt="" className="h-7 w-7" />
         Bifrost
       </Link>
-      <h1 className="mb-6 text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
+      <h1 className="mb-6 text-2xl font-semibold tracking-tight text-fg">{title}</h1>
       <Card>
         {/* noValidate: the shared schema checks the input, so its messages show under the
             fields the same way the server's do, instead of the browser's own pop-ups. */}
@@ -219,7 +219,7 @@ function AuthForm({
           </Button>
         </form>
       </Card>
-      <p className="mt-4 text-center text-sm text-slate-600">{footer}</p>
+      <p className="mt-4 text-center text-sm text-fg-muted">{footer}</p>
       {aside}
       <div className="mt-8 flex justify-center">
         <ApiStatus />

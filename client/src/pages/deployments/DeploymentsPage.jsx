@@ -74,7 +74,7 @@ export function DeploymentsPage() {
       </div>
 
       {isPending && (
-        <p role="status" className="flex items-center gap-2 text-sm text-slate-600">
+        <p role="status" className="flex items-center gap-2 text-sm text-fg-muted">
           <Spinner /> Loading deployments...
         </p>
       )}
@@ -90,7 +90,7 @@ export function DeploymentsPage() {
           <h3 className="font-semibold">
             {isFiltered ? 'No deployments match these filters' : 'No deployments yet'}
           </h3>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-fg-muted">
             {isFiltered
               ? 'Try another environment or status.'
               : 'Report them from CI with an API key from Settings, or record one by hand.'}
@@ -99,9 +99,9 @@ export function DeploymentsPage() {
       )}
 
       {deployments.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white px-4">
+        <div className="overflow-x-auto rounded-lg border border-line bg-surface px-4">
           <table className={`w-full text-left text-sm ${isPlaceholderData ? 'opacity-60' : ''}`}>
-            <thead className="text-xs tracking-wide text-slate-500 uppercase">
+            <thead className="text-xs text-fg-subtle">
               <tr>
                 <th scope="col" className="py-3 pr-4 font-medium">
                   Deployed

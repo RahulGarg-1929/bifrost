@@ -49,7 +49,7 @@ export function CreateProjectForm({ onCancel }) {
       <h2 id="new-project-heading" className="text-lg font-semibold">
         New project
       </h2>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-fg-muted">
         One project per application you deploy. You can change all of this later.
       </p>
 

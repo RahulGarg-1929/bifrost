@@ -22,20 +22,20 @@ export function MetricCard({ card, metric, previous, days, className }) {
 
   return (
     <Card as="section" aria-labelledby={headingId} className={className}>
-      <h3 id={headingId} className="text-sm font-medium text-slate-600">
+      <h3 id={headingId} className="text-sm font-medium text-fg-muted">
         {card.label}
       </h3>
       <p
         className={cx(
           'mt-2 text-2xl font-semibold tracking-tight',
-          isMissing(value) ? 'text-slate-400' : 'text-slate-900',
+          isMissing(value) ? 'text-fg-faint' : 'text-fg',
         )}
       >
         {card.format(value)}
       </p>
-      <p className="mt-1 text-sm text-slate-600">{card.detail(metric, days)}</p>
+      <p className="mt-1 text-sm text-fg-muted">{card.detail(metric, days)}</p>
       {change && (
-        <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-xs text-fg-subtle">
           <Badge tone={direction.tone}>{direction.label}</Badge>
           <span>
             {change.direction !== 'unchanged' && `${card.formatDelta(change.delta)} `}
