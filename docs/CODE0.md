@@ -12,6 +12,7 @@ of this page from notes taken during my sessions, and I reviewed it.
 
 ## Setup
 
+- **Extension version:** 2.3.2.
 - **Settings:** Auto mode, agent Code-Zero, tool permission "asks first".
 - **AI provider:** GitHub Copilot (model Default) for activities 1 and 2. From activity 3 on,
   Claude (Opus 5.5, effort xhigh), which Code0 runs through my own Claude Code install. I had
