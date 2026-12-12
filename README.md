@@ -484,7 +484,8 @@ mock the API at the network level with MSW. Details, manual checks and the bug l
 
 - **Code0:** I built the login and the metrics dashboard with Frigga's Code0 VS Code extension,
   and used it to study the request flow and the metrics code. What I asked, what I verified and
-  what I changed is documented in [docs/CODE0.md](docs/CODE0.md).
+  what I changed is documented in [docs/CODE0.md](docs/CODE0.md). Claude drafted the wording of
+  that page from notes taken during my sessions, and I reviewed it.
 - **Claude Code (Anthropic):** wrote the project scaffold (tooling, server core, client shell,
   Docker and CI), the whole API, the projects, deployments, incidents and settings pages with the
   shared UI kit, the deployment setup, and later polish (the front page, performance levels,
