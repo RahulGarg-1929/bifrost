@@ -1,7 +1,7 @@
 import { Deployment } from '../deployments/deployment.model.js';
 import { Incident } from '../incidents/incident.model.js';
 import { assertKnownEnvironment } from '../projects/environments.js';
-import { computeDoraMetrics, dailySeries, DAY_MS } from './dora.js';
+import { computeDoraMetrics, dailySeries, DAY_MS, deploymentTimeline } from './dora.js';
 import { findInsights } from './insights.js';
 
 function defaultEnvironment(project) {
@@ -63,14 +63,14 @@ export async function getProjectMetrics(project, { days, environment }) {
     deployedAt: { $gte: previousFrom },
   })
     .sort({ deployedAt: 1, _id: 1 })
-    .select('status committedAt deployedAt isHotfix')
+    .select('status committedAt deployedAt isHotfix commitSha')
     .lean();
 
   const incidents = await Incident.find({
     projectId: project._id,
     causedByDeploymentId: { $in: deployments.map((d) => d._id) },
   })
-    .select('causedByDeploymentId startedAt resolvedAt title')
+    .select('causedByDeploymentId startedAt resolvedAt title severity')
     .lean();
 
   const incidentsByDeployment = new Map();
@@ -90,5 +90,6 @@ export async function getProjectMetrics(project, { days, environment }) {
     series: dailySeries({ ...input, from, to }),
     trend: trendOf(input, { from, to, days }),
     insights: findInsights({ ...input, from, to }),
+    timeline: deploymentTimeline({ ...input, from, to }),
   };
 }

@@ -19,7 +19,7 @@ export function InsightsPanel({ insights }) {
   if (!insights) return null;
 
   return (
-    <Card as="section" aria-labelledby={headingId}>
+    <Card as="section" aria-labelledby={headingId} className="order-2">
       <h3 id={headingId} className="flex items-center gap-2 font-semibold">
         <Lightbulb aria-hidden="true" className="size-4 text-fg-subtle" />
         What stands out

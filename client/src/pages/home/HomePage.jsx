@@ -45,7 +45,6 @@ export function HomePage() {
   return (
     <div className="min-h-screen">
       <title>Bifrost: DORA metrics from your CI pipeline</title>
-      <div aria-hidden="true" className="h-0.5 bg-spectrum" />
 
       <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
         <Link to="/" className="flex items-center gap-2.5 font-semibold tracking-tight">

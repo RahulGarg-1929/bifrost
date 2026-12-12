@@ -16,7 +16,6 @@ export function AuthLayout() {
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <aside className="relative hidden overflow-hidden border-r border-line-subtle bg-frame lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-spectrum" />
         {/* The mark, very large and faint, as the panel's only decoration. */}
         <BrandMark className="pointer-events-none absolute -right-24 -bottom-40 size-[34rem] opacity-[0.07]" />
 

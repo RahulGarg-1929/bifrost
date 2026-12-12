@@ -1,6 +1,7 @@
 import { ArrowUpRight, Layers, LayoutDashboard, Rocket, Settings, Siren } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router';
-import { useProject } from '../../api/projects.js';
+import { useProject, useProjectsOverview } from '../../api/projects.js';
+import { LEVEL_STYLES } from '../../components/levels.js';
 import { Alert, Spinner } from '../../components/ui/index.js';
 import { cx } from '../../components/ui/cx.js';
 
@@ -15,6 +16,10 @@ const TABS = [
 export function ProjectLayout() {
   const { projectId } = useParams();
   const { data: project, error, isPending } = useProject(projectId);
+  // The project's level colours its monogram and the light behind its header. Until the
+  // overview loads (or if it fails) both stay neutral.
+  const { data: overview } = useProjectsOverview();
+  const level = overview?.find((entry) => entry.projectId === projectId)?.level;
   const { pathname } = useLocation();
 
   if (isPending) {
@@ -45,6 +50,11 @@ export function ProjectLayout() {
   return (
     <>
       <title>{`${tab.label} · ${project.name} · Bifrost`}</title>
+      <div
+        aria-hidden="true"
+        style={level ? { '--aurora': `var(--color-level-${level})` } : undefined}
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-aurora opacity-70 transition-[--aurora] duration-700"
+      />
       <nav aria-label="Breadcrumb" className="text-[13px] text-fg-faint">
         <Link to="/projects" className="transition-colors hover:text-fg-secondary">
           Projects
@@ -56,26 +66,37 @@ export function ProjectLayout() {
       </nav>
 
       <div className="mt-2 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-        <div className="min-w-0">
-          <h1 className="text-[1.65rem] leading-tight font-semibold tracking-[-0.02em] text-fg">
-            {project.name}
-          </h1>
-          {project.description && (
-            <p className="mt-1 max-w-2xl text-sm text-fg-subtle">{project.description}</p>
-          )}
-          {/* Plain metadata, not chips: boxed labels looked like buttons and did nothing. */}
-          <div className="mt-2.5 flex items-center gap-2 text-xs text-fg-subtle">
-            <Layers aria-hidden="true" className="size-3.5 text-fg-faint" />
-            <ul aria-label="Environments" className="flex flex-wrap items-center gap-x-1.5">
-              {project.environments.map((environment) => (
-                <li
-                  key={environment}
-                  className="flex items-center gap-1.5 before:text-fg-faint first:before:hidden before:content-['·']"
-                >
-                  {environment}
-                </li>
-              ))}
-            </ul>
+        <div className="flex min-w-0 items-start gap-4">
+          <span
+            aria-hidden="true"
+            className={cx(
+              'mt-0.5 grid size-12 shrink-0 place-items-center rounded-2xl font-display text-xl font-bold text-canvas uppercase shadow-card transition-colors duration-500',
+              level ? LEVEL_STYLES[level].bg : 'bg-muted text-fg-secondary',
+            )}
+          >
+            {project.name.trim().charAt(0)}
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-[1.75rem] leading-tight font-bold text-fg sm:text-[2rem]">
+              {project.name}
+            </h1>
+            {project.description && (
+              <p className="mt-1 max-w-2xl text-sm text-fg-subtle">{project.description}</p>
+            )}
+            {/* Plain metadata, not chips: boxed labels looked like buttons and did nothing. */}
+            <div className="mt-2.5 flex items-center gap-2 text-xs text-fg-subtle">
+              <Layers aria-hidden="true" className="size-3.5 text-fg-faint" />
+              <ul aria-label="Environments" className="flex flex-wrap items-center gap-x-1.5">
+                {project.environments.map((environment) => (
+                  <li
+                    key={environment}
+                    className="flex items-center gap-1.5 before:text-fg-faint first:before:hidden before:content-['·']"
+                  >
+                    {environment}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
         {project.repoUrl && (
@@ -93,7 +114,7 @@ export function ProjectLayout() {
 
       <nav
         aria-label="Project"
-        className="mt-5 mb-7 flex overflow-x-auto sm:gap-1 border-b border-line-subtle [scrollbar-width:none]"
+        className="mt-6 mb-7 flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-full border border-line-subtle bg-frame/70 p-1 [scrollbar-width:none]"
       >
         {TABS.map(({ to, label, end, Icon }) => (
           <NavLink
@@ -102,12 +123,11 @@ export function ProjectLayout() {
             end={end}
             className={({ isActive }) =>
               cx(
-                'group relative flex shrink-0 items-center gap-2 px-2.5 pt-1.5 pb-3 sm:px-3 text-[13px] font-medium whitespace-nowrap transition-colors duration-150',
-                // The active tab sits on a bright bar that covers the hairline underneath.
-                'after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:transition-colors',
+                'group flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 sm:px-3.5',
+                // The active tab is a light pill, the brightest thing in the row.
                 isActive
-                  ? 'text-fg after:bg-fg'
-                  : 'text-fg-subtle after:bg-transparent hover:text-fg-secondary hover:after:bg-line-strong',
+                  ? 'bg-primary font-semibold text-canvas'
+                  : 'text-fg-subtle hover:bg-subtle hover:text-fg-secondary',
               )
             }
           >

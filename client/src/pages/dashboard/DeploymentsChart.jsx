@@ -25,7 +25,7 @@ export function DeploymentsChart({ series, days }) {
   const percentOf = (count) => `${(count / busiest) * 100}%`;
 
   return (
-    <Card as="section" aria-labelledby={headingId}>
+    <Card as="section" aria-labelledby={headingId} className="order-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id={headingId} className="font-semibold">
           Deployments per day

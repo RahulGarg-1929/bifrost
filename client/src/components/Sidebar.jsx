@@ -9,7 +9,7 @@ import { Button, Tooltip } from './ui/index.js';
 import { cx } from './ui/cx.js';
 
 const NAV_ITEM =
-  'group flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium transition-colors duration-150';
+  'group flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 lg:rounded-full lg:px-3';
 const navItemState = ({ isActive }) =>
   cx(
     NAV_ITEM,
@@ -20,9 +20,10 @@ const navItemState = ({ isActive }) =>
 
 /**
  * The app's frame: brand, the list of projects, the API's health and the signed-in account.
- * One element serves every screen size: fixed on the left from the lg breakpoint, and a
- * drawer below it, opened from the top bar. While the drawer is closed it is `invisible`,
- * which also takes its links out of the tab order.
+ * One element serves every screen size: a top bar across the page from the lg breakpoint
+ * (the content gets the full width), and a drawer below it, opened from the small top bar.
+ * While the drawer is closed it is `invisible`, which also takes its links out of the tab
+ * order.
  */
 export function Sidebar({ user, logout, onLogout }) {
   const { pathname } = useLocation();
@@ -74,17 +75,18 @@ export function Sidebar({ user, logout, onLogout }) {
         className={cx(
           'fixed inset-y-0 left-0 z-50 flex w-60 flex-col border-r border-line-subtle bg-frame',
           'transition-[translate,visibility] duration-200 ease-out lg:visible lg:translate-x-0',
+          // From lg: one row across the top, frosted so the page's aurora shows through.
+          'lg:inset-x-0 lg:bottom-auto lg:h-14 lg:w-auto lg:flex-row lg:items-center lg:gap-4 lg:border-r-0 lg:border-b lg:bg-frame/80 lg:px-6 lg:backdrop-blur-md',
           isOpen ? 'visible translate-x-0 shadow-raised' : 'invisible -translate-x-full',
         )}
       >
-        <div aria-hidden="true" className="h-0.5 bg-spectrum" />
-        <div className="flex h-14 items-center justify-between px-4">
+        <div className="flex h-14 items-center justify-between px-4 lg:px-0">
           <Link
             to="/projects"
             className="flex items-center gap-2.5 rounded-md font-semibold tracking-tight text-fg"
           >
             <BrandMark className="size-7" />
-            <span className="text-[15px]">Bifrost</span>
+            <span className="font-display text-[15px] font-bold tracking-tight">Bifrost</span>
           </Link>
           <Button
             variant="ghost"
@@ -97,7 +99,10 @@ export function Sidebar({ user, logout, onLogout }) {
           </Button>
         </div>
 
-        <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 pb-4">
+        <nav
+          aria-label="Primary"
+          className="flex-1 overflow-y-auto px-3 pb-4 lg:flex lg:items-center lg:gap-1 lg:overflow-x-auto lg:overflow-y-visible lg:px-0 lg:pb-0 lg:[scrollbar-width:none]"
+        >
           <NavLink to="/projects" end className={navItemState}>
             <FolderKanban aria-hidden="true" className="size-4 shrink-0" />
             All projects
@@ -105,8 +110,9 @@ export function Sidebar({ user, logout, onLogout }) {
           <ProjectLinks />
         </nav>
 
-        <div className="space-y-3 border-t border-line-subtle p-3">
-          <div className="px-1">
+        <div className="space-y-3 border-t border-line-subtle p-3 lg:flex lg:items-center lg:gap-3 lg:space-y-0 lg:border-t-0 lg:p-0">
+          {/* On the top bar the status is a dot; its words stay for screen readers. */}
+          <div className="px-1 lg:[&_p]:sr-only">
             <ApiStatus />
           </div>
           <Account user={user} logout={logout} onLogout={onLogout} />
@@ -126,10 +132,11 @@ function ProjectLinks() {
 
   return (
     <>
-      <p className="mt-6 mb-1.5 px-2 text-[11px] font-medium tracking-wide text-fg-faint">
+      <p className="mt-6 mb-1.5 px-2 text-[11px] font-medium tracking-wide text-fg-faint lg:sr-only">
         Projects
       </p>
-      <ul className="space-y-0.5">
+      <span aria-hidden="true" className="mx-2 hidden h-4 w-px bg-line lg:block" />
+      <ul className="space-y-0.5 lg:flex lg:items-center lg:gap-1 lg:space-y-0">
         {projects.map((project) => (
           <li key={project.id}>
             <NavLink to={`/projects/${project.id}`} className={navItemState}>
@@ -169,14 +176,15 @@ function Account({ user, logout, onLogout }) {
     .join('');
 
   return (
-    <div className="flex items-center gap-2.5 rounded-lg border border-line-subtle bg-surface p-2 shadow-card">
+    <div className="flex items-center gap-2.5 rounded-lg border border-line-subtle bg-surface p-2 shadow-card lg:gap-1.5 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
       <span
         aria-hidden="true"
-        className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-muted to-subtle text-xs font-semibold text-fg-secondary uppercase ring-1 ring-line-strong"
+        title={`${user.name} · ${user.email}`}
+        className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-level-elite to-level-high text-xs font-bold text-canvas uppercase"
       >
         {initials}
       </span>
-      <div className="min-w-0 flex-1 leading-tight">
+      <div className="min-w-0 flex-1 leading-tight lg:sr-only">
         <p className="truncate text-[13px] font-medium text-fg">{user.name}</p>
         <p className="truncate text-xs text-fg-faint">{user.email}</p>
       </div>
