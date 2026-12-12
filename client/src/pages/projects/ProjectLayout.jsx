@@ -1,4 +1,4 @@
-import { ArrowUpRight, LayoutDashboard, Rocket, Settings, Siren } from 'lucide-react';
+import { ArrowUpRight, Layers, LayoutDashboard, Rocket, Settings, Siren } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router';
 import { useProject } from '../../api/projects.js';
 import { Alert, Spinner } from '../../components/ui/index.js';
@@ -63,30 +63,32 @@ export function ProjectLayout() {
           {project.description && (
             <p className="mt-1 max-w-2xl text-sm text-fg-subtle">{project.description}</p>
           )}
+          {/* Plain metadata, not chips: boxed labels looked like buttons and did nothing. */}
+          <div className="mt-2.5 flex items-center gap-2 text-xs text-fg-subtle">
+            <Layers aria-hidden="true" className="size-3.5 text-fg-faint" />
+            <ul aria-label="Environments" className="flex flex-wrap items-center gap-x-1.5">
+              {project.environments.map((environment) => (
+                <li
+                  key={environment}
+                  className="flex items-center gap-1.5 before:text-fg-faint first:before:hidden before:content-['·']"
+                >
+                  {environment}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
-        <div className="flex items-center gap-3">
-          <ul aria-label="Environments" className="flex flex-wrap gap-1.5">
-            {project.environments.map((environment) => (
-              <li
-                key={environment}
-                className="rounded-md border border-line bg-surface px-2 py-0.5 font-mono text-[11px] text-fg-subtle"
-              >
-                {environment}
-              </li>
-            ))}
-          </ul>
-          {project.repoUrl && (
-            <a
-              href={project.repoUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-8 items-center gap-1 rounded-md border border-line-strong bg-subtle px-2.5 text-[13px] font-medium text-fg-secondary shadow-card transition-colors hover:bg-muted hover:text-fg"
-            >
-              Repository
-              <ArrowUpRight aria-hidden="true" className="size-3.5" />
-            </a>
-          )}
-        </div>
+        {project.repoUrl && (
+          <a
+            href={project.repoUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-8 items-center gap-1 rounded-md border border-line-strong bg-subtle px-2.5 text-[13px] font-medium text-fg-secondary shadow-card transition-colors hover:bg-muted hover:text-fg"
+          >
+            Repository
+            <ArrowUpRight aria-hidden="true" className="size-3.5" />
+          </a>
+        )}
       </div>
 
       <nav

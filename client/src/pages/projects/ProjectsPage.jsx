@@ -1,5 +1,5 @@
 import { DORA_BENCHMARKS } from '@bifrost/shared';
-import { ArrowUpRight, FolderPlus, Plus } from 'lucide-react';
+import { ArrowUpRight, FolderPlus, Layers, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useProjects, useProjectsOverview } from '../../api/projects.js';
@@ -124,9 +124,7 @@ function Total({ label, hint, value, tone = 'text-fg' }) {
         {label}
         {hint && <span className="text-fg-faint"> · {hint}</span>}
       </dt>
-      <dd className={`mt-1 font-mono text-2xl font-medium tracking-tight tabular-nums ${tone}`}>
-        {value}
-      </dd>
+      <dd className={`mt-1 text-2xl font-semibold tracking-tight tabular-nums ${tone}`}>{value}</dd>
     </div>
   );
 }
@@ -140,7 +138,7 @@ function ProjectCard({ project, overview }) {
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
-          className="grid size-9 shrink-0 place-items-center rounded-lg border border-line-strong bg-gradient-to-b from-muted to-subtle font-mono text-sm font-semibold text-fg-secondary uppercase"
+          className="grid size-9 shrink-0 place-items-center rounded-lg border border-line-strong bg-gradient-to-b from-muted to-subtle text-sm font-semibold text-fg-secondary uppercase"
         >
           {project.name.trim().charAt(0)}
         </span>
@@ -168,18 +166,22 @@ function ProjectCard({ project, overview }) {
         <p className="mt-3 line-clamp-2 text-sm text-fg-subtle">{project.description}</p>
       )}
 
-      {overview ? <Health overview={overview} /> : <div className="flex-1" />}
+      {/* The same plain metadata line as the project header, not chips that look clickable. */}
+      <div className="mt-3 flex items-center gap-2 text-xs text-fg-subtle">
+        <Layers aria-hidden="true" className="size-3.5 text-fg-faint" />
+        <ul className="flex flex-wrap items-center gap-x-1.5" aria-label="Environments">
+          {project.environments.map((environment) => (
+            <li
+              key={environment}
+              className="flex items-center gap-1.5 before:text-fg-faint first:before:hidden before:content-['·']"
+            >
+              {environment}
+            </li>
+          ))}
+        </ul>
+      </div>
 
-      <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Environments">
-        {project.environments.map((environment) => (
-          <li
-            key={environment}
-            className="rounded-md border border-line bg-canvas/60 px-2 py-0.5 font-mono text-[11px] text-fg-subtle"
-          >
-            {environment}
-          </li>
-        ))}
-      </ul>
+      {overview ? <Health overview={overview} /> : <div className="flex-1" />}
     </Link>
   );
 }
@@ -192,7 +194,7 @@ function Health({ overview }) {
       <ActivityBars series={overview.series} />
       <p className="mt-2 flex flex-wrap justify-between gap-x-4 text-xs text-fg-subtle">
         <span>
-          <span className="font-mono text-fg-secondary tabular-nums">{overview.deployments}</span>{' '}
+          <span className="font-medium text-fg-secondary tabular-nums">{overview.deployments}</span>{' '}
           {overview.environment} deployments in {overview.days} days
         </span>
         {overview.constraint && overview.level !== 'elite' && (

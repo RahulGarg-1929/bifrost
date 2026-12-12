@@ -8,6 +8,9 @@ const VARIANTS = {
   secondary:
     'border border-line-strong bg-subtle text-fg-secondary shadow-card hover:border-fg-faint/60 hover:bg-muted hover:text-fg focus-visible:outline-link',
   danger: 'bg-bad text-canvas hover:bg-bad/85 focus-visible:outline-bad',
+  // A destructive action at rest, before it is confirmed: red words, not a red block.
+  'danger-outline':
+    'border border-bad/35 bg-bad/5 text-bad hover:border-bad/60 hover:bg-bad/12 focus-visible:outline-bad',
   ghost: 'text-fg-muted hover:bg-muted hover:text-fg focus-visible:outline-link',
 };
 

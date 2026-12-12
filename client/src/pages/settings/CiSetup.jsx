@@ -4,6 +4,16 @@ import { Card, SelectField } from '../../components/ui/index.js';
 import { defaultEnvironment } from '../deployments/labels.js';
 import { githubActionsStep } from './ciSnippet.js';
 
+// Numbered in small circles rather than list markers, which came out in the code font.
+const STEPS = [
+  'Create a key above and copy it.',
+  <>
+    In your GitHub repository, add it under Settings, Secrets and variables, Actions, as a secret
+    named <code className="font-mono text-xs">BIFROST_API_KEY</code>.
+  </>,
+  'Add this step at the end of the job that deploys.',
+];
+
 /** Shows the GitHub Actions step that reports each deployment to this Bifrost server. */
 export function CiSetup({ project }) {
   const [environment, setEnvironment] = useState(defaultEnvironment(project.environments));
@@ -14,13 +24,18 @@ export function CiSetup({ project }) {
       <h2 id="ci-heading" className="text-lg font-semibold">
         Report deployments from CI
       </h2>
-      <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-fg-muted">
-        <li>Create a key above and copy it.</li>
-        <li>
-          In your GitHub repository, add it under Settings, Secrets and variables, Actions, as a
-          secret named <code className="font-mono text-xs">BIFROST_API_KEY</code>.
-        </li>
-        <li>Add this step at the end of the job that deploys.</li>
+      <ol className="mt-3 space-y-2 text-sm text-fg-muted">
+        {STEPS.map((step, index) => (
+          <li key={index} className="flex gap-3">
+            <span
+              aria-hidden="true"
+              className="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-muted text-[11px] font-semibold text-fg-secondary tabular-nums ring-1 ring-line-strong ring-inset"
+            >
+              {index + 1}
+            </span>
+            <span>{step}</span>
+          </li>
+        ))}
       </ol>
 
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">

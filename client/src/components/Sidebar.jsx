@@ -154,7 +154,7 @@ function Monogram({ name }) {
   return (
     <span
       aria-hidden="true"
-      className="grid size-5 shrink-0 place-items-center rounded-[5px] border border-line-strong bg-surface font-mono text-[10px] font-semibold text-fg-secondary uppercase group-aria-[current=page]:border-fg-faint group-aria-[current=page]:text-fg"
+      className="grid size-5 shrink-0 place-items-center rounded-[5px] border border-line-strong bg-surface text-[10px] font-semibold text-fg-secondary uppercase group-aria-[current=page]:border-fg-faint group-aria-[current=page]:text-fg"
     >
       {name.trim().charAt(0)}
     </span>

@@ -82,9 +82,13 @@ function AuthenticatedLayout({ location, logout, onLogout }) {
             className="flex items-center gap-2 border-b border-line-subtle bg-frame px-4 py-2 text-[13px] text-fg-subtle sm:justify-center sm:text-center"
           >
             <Info aria-hidden="true" className="size-3.5 shrink-0 text-link" />
+            {/* The full sentence wrapped to three lines on a phone, so phones get the gist. */}
             <p>
-              You are in the shared demo account. Deleting and renaming are off so it stays intact;
-              everything else works.
+              <span className="sm:hidden">Shared demo: deleting and renaming are off.</span>
+              <span className="hidden sm:inline">
+                You are in the shared demo account. Deleting and renaming are off so it stays
+                intact; everything else works.
+              </span>
             </p>
           </aside>
         )}

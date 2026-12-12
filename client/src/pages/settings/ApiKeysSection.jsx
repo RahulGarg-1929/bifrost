@@ -144,7 +144,7 @@ function KeyRow({ projectId, apiKey }) {
   const isRevoked = Boolean(apiKey.revokedAt);
 
   return (
-    <tr className="border-t border-line-subtle align-top">
+    <tr className="border-t border-line-subtle align-middle">
       <td className="py-3 pr-4 font-medium text-fg">{apiKey.name}</td>
       <td className="py-3 pr-4 font-mono text-xs">{apiKey.prefix}…</td>
       <td className="py-3 pr-4 whitespace-nowrap">{formatDateTime(apiKey.createdAt)}</td>

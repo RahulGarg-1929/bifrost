@@ -64,7 +64,9 @@ export function IncidentsPage() {
 
       {isOpening && <OpenIncidentForm project={project} onDone={() => setIsOpening(false)} />}
 
-      <div className="mb-4 grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
+      {/* A compact filter bar: each select's "All ..." option already names it, so the
+          labels are for screen readers only. */}
+      <div className="mb-4 grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap [&_label]:sr-only [&>div>div]:mt-0">
         <SelectField
           label="Status"
           value={filters.status}
@@ -93,7 +95,6 @@ export function IncidentsPage() {
           <Button
             variant="ghost"
             size="sm"
-            className="mb-0.5"
             onClick={() => updateParams({ status: '', severity: '', environment: '', page: 1 })}
           >
             Clear filters

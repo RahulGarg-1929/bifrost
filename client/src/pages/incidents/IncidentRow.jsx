@@ -39,11 +39,7 @@ export function IncidentRow({ projectId, incident }) {
         <Td>
           <Badge tone={SEVERITY_TONES[incident.severity]}>{incident.severity.toUpperCase()}</Badge>
         </Td>
-        <Td className="hidden md:table-cell">
-          <span className="rounded-md border border-line px-1.5 py-0.5 font-mono text-[11px] text-fg-subtle">
-            {incident.environment}
-          </span>
-        </Td>
+        <Td className="hidden text-fg-subtle md:table-cell">{incident.environment}</Td>
         <Td className="whitespace-nowrap">
           {isResolved ? (
             <span className="flex items-center gap-1.5 text-fg-subtle">
@@ -61,6 +57,7 @@ export function IncidentRow({ projectId, incident }) {
           <Button
             variant="ghost"
             size="sm"
+            className="h-7!"
             aria-expanded={isOpen}
             aria-controls={detailsId}
             onClick={() => setIsOpen((open) => !open)}

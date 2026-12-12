@@ -20,8 +20,8 @@ export function DeleteProject({ project }) {
   }
 
   return (
-    <Card as="section" aria-labelledby="delete-heading">
-      <h2 id="delete-heading" className="text-lg font-semibold text-bad">
+    <Card as="section" aria-labelledby="delete-heading" className="border-bad/25!">
+      <h2 id="delete-heading" className="text-lg font-semibold">
         Delete this project
       </h2>
       <p className="mt-1 text-sm text-fg-muted">
@@ -64,7 +64,7 @@ export function DeleteProject({ project }) {
           </div>
         </form>
       ) : (
-        <Button variant="danger" className="mt-4" onClick={() => setIsConfirming(true)}>
+        <Button variant="danger-outline" className="mt-4" onClick={() => setIsConfirming(true)}>
           Delete project
         </Button>
       )}

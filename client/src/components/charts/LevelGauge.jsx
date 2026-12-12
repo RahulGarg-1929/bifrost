@@ -25,7 +25,8 @@ function arc(fromDegrees, toDegrees) {
 }
 
 /**
- * The overall level as a half-circle gauge: four bands, the current one lit, and a needle
+ * The overall level as a half-circle gauge: four bands, the current one lit in its level
+ * colour and the rest a neutral track (as on the rulers below it), and a needle
  * at `position` (0 = far Low, 1 = far Elite, from levelPosition). Decorative: the level is
  * written out beside it.
  */
@@ -39,10 +40,9 @@ export function LevelGauge({ level, position, className }) {
           key={band}
           d={arc(index * 45 + GAP_DEGREES / 2, (index + 1) * 45 - GAP_DEGREES / 2)}
           fill="none"
-          stroke={COLORS[band]}
+          stroke={band === level ? COLORS[band] : 'var(--color-line)'}
           strokeWidth="14"
           strokeLinecap="butt"
-          opacity={band === level ? 1 : 0.22}
         />
       ))}
       <line
@@ -51,7 +51,7 @@ export function LevelGauge({ level, position, className }) {
         x2={tip[0]}
         y2={tip[1]}
         stroke="var(--color-fg)"
-        strokeWidth="3"
+        strokeWidth="3.5"
         strokeLinecap="round"
       />
       <circle cx={CX} cy={CY} r="6" fill="var(--color-fg)" />
