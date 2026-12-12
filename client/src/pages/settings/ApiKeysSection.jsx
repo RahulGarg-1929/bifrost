@@ -42,7 +42,7 @@ export function ApiKeysSection({ projectId }) {
       )}
       {keys?.length === 0 && <p className="mt-6 text-sm text-fg-muted">No keys yet.</p>}
       {keys?.length > 0 && (
-        <div className="mt-6 overflow-x-auto">
+        <div className="relative mt-6 overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="text-xs text-fg-subtle">
               <tr>

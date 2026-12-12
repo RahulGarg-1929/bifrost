@@ -162,6 +162,9 @@ describe('API keys', () => {
 
     const row = await screen.findByRole('row', { name: /GitHub Actions/ });
     await userEvent.click(within(row).getByRole('button', { name: 'Revoke' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Keep it' }));
+    expect(within(row).queryByRole('button', { name: 'Yes, revoke' })).not.toBeInTheDocument();
+    await userEvent.click(within(row).getByRole('button', { name: 'Revoke' }));
     expect(revoked).toEqual([]);
     await userEvent.click(within(row).getByRole('button', { name: 'Yes, revoke' }));
 
@@ -218,6 +221,35 @@ describe('Deleting the project', () => {
 
     expect(await screen.findByRole('heading', { name: 'Projects', level: 1 })).toBeInTheDocument();
     expect(deleted).toBe(true);
+  });
+
+  it('can be cancelled, and shows why the server refused', async () => {
+    mockApi();
+    server.use(
+      http.delete(`*/api/v1/projects/${project.id}`, () =>
+        HttpResponse.json(
+          { error: { code: 'FORBIDDEN', message: 'The demo account cannot delete projects' } },
+          { status: 403 },
+        ),
+      ),
+    );
+    renderWithProviders(<App />, { route });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete project' }));
+    await userEvent.type(screen.getByLabelText('Type checkout-api to confirm'), 'checkout');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByLabelText('Type checkout-api to confirm')).not.toBeInTheDocument();
+
+    // Opening it again starts from an empty box.
+    await userEvent.click(screen.getByRole('button', { name: 'Delete project' }));
+    const confirm = screen.getByLabelText('Type checkout-api to confirm');
+    expect(confirm).toHaveValue('');
+    await userEvent.type(confirm, 'checkout-api');
+    await userEvent.click(screen.getByRole('button', { name: 'Delete forever' }));
+
+    expect(await screen.findByText('Could not delete the project')).toBeInTheDocument();
+    expect(screen.getByText('The demo account cannot delete projects')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Delete this project' })).toBeInTheDocument();
   });
 });
 

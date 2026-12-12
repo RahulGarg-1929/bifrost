@@ -41,7 +41,7 @@ export function Sidebar({ user, logout, onLogout }) {
 
   return (
     <>
-      <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line-subtle bg-frame/90 px-4 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line-subtle bg-frame/90 px-4 backdrop-blur lg:hidden">
         <Button
           variant="ghost"
           size="icon"
@@ -56,7 +56,7 @@ export function Sidebar({ user, logout, onLogout }) {
           <BrandMark className="size-6" />
           Bifrost
         </Link>
-      </div>
+      </header>
 
       {isOpen && (
         <button

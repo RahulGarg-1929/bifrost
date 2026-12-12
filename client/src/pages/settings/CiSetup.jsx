@@ -35,6 +35,8 @@ export function CiSetup({ project }) {
       </div>
       <pre
         aria-label="GitHub Actions step"
+        // Focusable so keyboard users can scroll a long line sideways.
+        tabIndex={0}
         className="mt-3 overflow-x-auto rounded-lg bg-code p-4 font-mono text-xs leading-relaxed text-fg-secondary"
       >
         {snippet}

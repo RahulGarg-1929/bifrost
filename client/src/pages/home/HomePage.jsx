@@ -111,7 +111,11 @@ export function HomePage() {
               <span>.github/workflows/deploy.yml</span>
               <span>the one step it takes</span>
             </figcaption>
-            <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-fg-secondary sm:text-[13px]">
+            <pre
+              aria-label="The pipeline step"
+              tabIndex={0}
+              className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-fg-secondary sm:text-[13px]"
+            >
               <code>{PIPELINE_STEP}</code>
             </pre>
           </figure>

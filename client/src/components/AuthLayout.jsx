@@ -54,9 +54,9 @@ export function AuthLayout() {
         </p>
       </aside>
 
-      <div className="flex min-h-screen flex-col justify-center lg:min-h-0">
+      <main className="flex min-h-screen flex-col justify-center lg:min-h-0">
         <Outlet />
-      </div>
+      </main>
     </div>
   );
 }
