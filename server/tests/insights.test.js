@@ -126,4 +126,41 @@ describe('findInsights', () => {
     expect(ids(insights(deployments, incidents))).toContain('failure-free-streak');
     expect(ids(insights(deployments))).not.toContain('failure-free-streak');
   });
+
+  it('says plainly when only the changes that waited failed', () => {
+    const stale = [1, 3, 5, 7, 9].map((day, i) => deploy(day, { waitedHours: 30, failed: i < 4 }));
+    const fresh = [2, 4, 6, 8, 10, 12].map((day) => deploy(day));
+    const deployments = [...stale, ...fresh].sort((a, b) => a.deployedAt - b.deployedAt);
+
+    const finding = insights(deployments).find((f) => f.id === 'stale-changes');
+    expect(finding.title).toBe('Only changes that waited over a day failed');
+    expect(finding.detail).toMatch(/^4 of 5 \(80%\) against 0 of 6 \(0%\)/);
+  });
+
+  it('ignores deployments without a commit time when comparing waits', () => {
+    const stale = [1, 3, 5, 7, 9].map((day) => deploy(day, { waitedHours: 30, failed: true }));
+    const unknown = [2, 4, 6, 8, 10, 12].map((day) => ({ ...deploy(day), committedAt: null }));
+    const deployments = [...stale, ...unknown].sort((a, b) => a.deployedAt - b.deployedAt);
+
+    // Without five timed fresh deployments there is nothing to compare against.
+    expect(ids(insights(deployments))).not.toContain('stale-changes');
+  });
+
+  it('writes recoveries under an hour in minutes', () => {
+    const slow = deploy(3, { failed: true });
+    const quick = deploy(10, { failed: true });
+    const deployments = [slow, deploy(4), deploy(6), quick, deploy(12), deploy(14)];
+    const incident = (deployment, minutes, title) => ({
+      startedAt: deployment.deployedAt,
+      resolvedAt: new Date(deployment.deployedAt.getTime() + minutes * 60_000),
+      title,
+    });
+    const incidents = new Map([
+      [slow._id, [incident(slow, 50, 'Search index rebuild')]],
+      [quick._id, [incident(quick, 5, 'Typo in banner')]],
+    ]);
+
+    const finding = insights(deployments, incidents).find((f) => f.id === 'recovery-outlier');
+    expect(finding.detail).toMatch(/^"Search index rebuild" took 50m to recover, out of 55m/);
+  });
 });

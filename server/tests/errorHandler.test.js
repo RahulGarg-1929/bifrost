@@ -109,4 +109,20 @@ describe('errorHandler', () => {
     });
     expect(JSON.stringify(res.body)).not.toContain('hunter2');
   });
+
+  it('leaves a response that has already started to Express', async () => {
+    const app = express();
+    app.get('/test', (req, res) => {
+      res.write('partial');
+      throw new Error('after the headers');
+    });
+    app.use(errorHandler);
+    app.use((err, req, res, _next) => {
+      res.end(` then ${err.message}`);
+    });
+
+    const res = await request(app).get('/test');
+    expect(res.status).toBe(200);
+    expect(res.text).toBe('partial then after the headers');
+  });
 });

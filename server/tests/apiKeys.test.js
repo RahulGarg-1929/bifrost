@@ -1,4 +1,5 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
@@ -150,5 +151,17 @@ describe('requireApiKey', () => {
     await agent.delete(`/api/v1/projects/${project.id}`).expect(204);
 
     await request(probe).get('/probe').set('Authorization', `Bearer ${key}`).expect(401);
+  });
+
+  it('answers 401 for a key whose project vanished without it', async () => {
+    // A project delete removes children first, so this only happens if one stops half way.
+    const { key } = await createKey();
+    await mongoose.connection.collection('projects').deleteOne({
+      _id: new mongoose.Types.ObjectId(project.id),
+    });
+
+    const res = await request(probe).get('/probe').set('Authorization', `Bearer ${key}`);
+    expect(res.status).toBe(401);
+    expect(res.body.error.message).toBe('Invalid or revoked API key');
   });
 });

@@ -242,8 +242,49 @@ describe('Deployment details', () => {
     expect(patches).toEqual([{ status: 'rolled_back' }, { isHotfix: true }]);
 
     await userEvent.click(screen.getByRole('button', { name: 'Delete deployment' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+    expect(screen.queryByRole('button', { name: 'Yes, delete' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Delete deployment' }));
     expect(deleted).toBe(false);
     await userEvent.click(screen.getByRole('button', { name: 'Yes, delete' }));
     expect(await screen.findByRole('heading', { name: 'No deployments yet' })).toBeInTheDocument();
+    // The row is gone by the time the delete settles, and the toast must still show.
+    const notifications = screen.getByRole('region', { name: 'Notifications' });
+    expect(await within(notifications).findByText('Deployment deleted')).toBeInTheDocument();
+  });
+
+  it('goes back a page, and clears every filter at once', async () => {
+    mockProject();
+    const requested = [];
+    server.use(
+      http.get('*/api/v1/projects/:id/deployments', ({ request }) => {
+        const url = new URL(request.url);
+        requested.push(url.search);
+        const pageNumber = Number(url.searchParams.get('page'));
+        return HttpResponse.json(
+          page([deployment({ id: `d${pageNumber}` })], {
+            page: pageNumber,
+            total: 41,
+            totalPages: 3,
+          }),
+        );
+      }),
+    );
+    renderWithProviders(<App />, { route: `${route}?environment=staging&status=failed&page=2` });
+
+    expect(await screen.findByText('Page 2 of 3 · 41 deployments')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    expect(await screen.findByText('Page 1 of 3 · 41 deployments')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    await waitFor(() => expect(requested.at(-1)).toBe('?page=1&limit=20'));
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Environment')).toHaveValue('');
+    expect(screen.getByLabelText('Status')).toHaveValue('');
+    expect(requested).toEqual([
+      '?environment=staging&status=failed&page=2&limit=20',
+      '?environment=staging&status=failed&page=1&limit=20',
+      '?page=1&limit=20',
+    ]);
   });
 });

@@ -64,4 +64,64 @@ describe('Layout', () => {
     await userEvent.keyboard('{Escape}');
     expect(open).toHaveAttribute('aria-expanded', 'false');
   });
+
+  it('closes the menu from its close button, the backdrop, or by following a link', async () => {
+    server.use(
+      http.get('*/api/v1/projects', () =>
+        HttpResponse.json({
+          data: [{ id: 'p1', name: 'Checkout API', slug: 'checkout-api', environments: [] }],
+        }),
+      ),
+    );
+    renderWithProviders(<App />, { route: '/projects' });
+    const user = userEvent.setup();
+    const open = await screen.findByRole('button', { name: 'Open menu' });
+
+    for (const closer of [0, 1]) {
+      await user.click(open);
+      expect(open).toHaveAttribute('aria-expanded', 'true');
+      // The backdrop and the X in the drawer both close it.
+      await user.click(screen.getAllByRole('button', { name: 'Close menu' })[closer]);
+      expect(open).toHaveAttribute('aria-expanded', 'false');
+    }
+
+    await user.click(open);
+    const sidebar = screen.getByRole('complementary', { name: 'Main' });
+    await user.click(await within(sidebar).findByRole('link', { name: /Checkout API/ }));
+    expect(open).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('stays signed in and says so when logging out fails', async () => {
+    server.use(
+      http.post('*/api/v1/auth/logout', () =>
+        HttpResponse.json(
+          { error: { code: 'INTERNAL', message: 'Something went wrong' } },
+          { status: 500 },
+        ),
+      ),
+    );
+    renderWithProviders(<App />, { route: '/projects' });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Log out' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Could not log out');
+    expect(alert).toHaveTextContent('Something went wrong');
+    expect(screen.getByRole('heading', { name: 'Projects' })).toBeInTheDocument();
+  });
+
+  it('shows why the session could not be checked when the API fails', async () => {
+    server.use(
+      http.get('*/api/v1/auth/me', () =>
+        HttpResponse.json(
+          { error: { code: 'INTERNAL', message: 'Database unavailable' } },
+          { status: 503 },
+        ),
+      ),
+    );
+    renderWithProviders(<App />, { route: '/projects' });
+
+    expect(await screen.findByText('Could not check your session')).toBeInTheDocument();
+    expect(screen.getByText('Database unavailable')).toBeInTheDocument();
+  });
 });

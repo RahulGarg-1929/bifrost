@@ -157,4 +157,31 @@ describe('Toast', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(screen.queryByText('Project created')).toBeNull();
   });
+
+  it('keeps only the three newest toasts', async () => {
+    function Burst() {
+      const toast = useToast();
+      return (
+        <Button onClick={() => [1, 2, 3, 4].forEach((n) => toast.show(`Saved ${n}`))}>Burst</Button>
+      );
+    }
+    render(
+      <ToastProvider>
+        <Burst />
+      </ToastProvider>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Burst' }));
+    const region = screen.getByRole('region', { name: 'Notifications' });
+    expect(region).not.toHaveTextContent('Saved 1');
+    expect(screen.getAllByRole('button', { name: 'Dismiss' })).toHaveLength(3);
+    expect(region).toHaveTextContent('Saved 4');
+  });
+
+  it('does nothing outside a provider instead of crashing', async () => {
+    render(<SaveButton />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.queryByRole('region', { name: 'Notifications' })).toBeNull();
+  });
 });

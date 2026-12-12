@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, formatRelative, localInputToIso, shortSha } from './format.js';
+import {
+  formatDateTime,
+  formatDuration,
+  formatRelative,
+  formatTime,
+  localDay,
+  localInputToIso,
+  shortSha,
+} from './format.js';
 
 describe('formatDuration', () => {
   it.each([
@@ -27,6 +35,15 @@ describe('formatRelative', () => {
     expect(formatRelative(new Date(now - 26 * 3600 * 1000), now)).toBe('yesterday');
   });
 
+  it('never rounds up into a unit that has not passed yet', () => {
+    expect(formatRelative(new Date(now - 59.6 * 60 * 1000), now)).toBe('59 minutes ago');
+    expect(formatRelative(new Date(now - 47 * 3600 * 1000), now)).toBe('yesterday');
+  });
+
+  it('handles a time slightly ahead of this clock', () => {
+    expect(formatRelative(new Date(now + 2 * 60 * 1000), now)).toBe('in 2 minutes');
+  });
+
   it('gives an empty string for no date', () => {
     expect(formatRelative(null, now)).toBe('');
   });
@@ -45,5 +62,25 @@ describe('localInputToIso', () => {
     expect(iso).toBe(new Date('2026-12-12T10:30').toISOString());
     expect(iso.endsWith('Z')).toBe(true);
     expect(localInputToIso('')).toBeUndefined();
+  });
+});
+
+describe('formatTime, formatDateTime and localDay', () => {
+  it('give an empty string for no date', () => {
+    expect(formatTime(null)).toBe('');
+    expect(formatDateTime(undefined)).toBe('');
+  });
+
+  it("format a date in the reader's locale", () => {
+    const value = '2026-12-11T09:05:00.000Z';
+    expect(formatTime(value)).toMatch(/\d{1,2}:\d{2}/);
+    expect(formatDateTime(value)).toMatch(/2026/);
+  });
+
+  it('puts two times on the same local day under one key', () => {
+    const morning = new Date(2026, 11, 11, 0, 5);
+    const night = new Date(2026, 11, 11, 23, 55);
+    expect(localDay(morning)).toBe(localDay(night));
+    expect(localDay(morning)).not.toBe(localDay(new Date(2026, 11, 12, 0, 5)));
   });
 });
