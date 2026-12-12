@@ -5,6 +5,7 @@ import {
   updateDeploymentSchema,
 } from '@bifrost/shared';
 import { Router } from 'express';
+import { protectDemo } from '../../middleware/protectDemo.js';
 import { validate } from '../../middleware/validate.js';
 import { create, list, remove, show, update } from './deployments.controller.js';
 
@@ -18,4 +19,4 @@ deploymentsRouter.get('/', validate({ query: listDeploymentsQuerySchema }), list
 deploymentsRouter.post('/', validate({ body: createDeploymentSchema }), create);
 deploymentsRouter.get('/:deploymentId', byId, show);
 deploymentsRouter.patch('/:deploymentId', byId, validate({ body: updateDeploymentSchema }), update);
-deploymentsRouter.delete('/:deploymentId', byId, remove);
+deploymentsRouter.delete('/:deploymentId', protectDemo, byId, remove);

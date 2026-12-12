@@ -5,6 +5,7 @@ import {
   updateIncidentSchema,
 } from '@bifrost/shared';
 import { Router } from 'express';
+import { protectDemo } from '../../middleware/protectDemo.js';
 import { validate } from '../../middleware/validate.js';
 import { create, list, remove, show, update } from './incidents.controller.js';
 
@@ -18,4 +19,4 @@ incidentsRouter.get('/', validate({ query: listIncidentsQuerySchema }), list);
 incidentsRouter.post('/', validate({ body: createIncidentSchema }), create);
 incidentsRouter.get('/:incidentId', byId, show);
 incidentsRouter.patch('/:incidentId', byId, validate({ body: updateIncidentSchema }), update);
-incidentsRouter.delete('/:incidentId', byId, remove);
+incidentsRouter.delete('/:incidentId', protectDemo, byId, remove);

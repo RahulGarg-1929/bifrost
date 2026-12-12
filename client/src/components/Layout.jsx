@@ -1,4 +1,5 @@
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router';
+import { DEMO_ACCOUNT } from '@bifrost/shared';
 import { useState } from 'react';
 import { useLogout, useMe } from '../api/auth.js';
 import { ApiStatus } from './ApiStatus.jsx';
@@ -82,6 +83,12 @@ function AuthenticatedLayout({ location, logout, onLogout }) {
           </div>
         </div>
       </header>
+      {me.data.email === DEMO_ACCOUNT.email && (
+        <p className="border-b border-indigo-100 bg-indigo-50 px-4 py-2 text-center text-sm text-indigo-900">
+          You are in the shared demo account. Adding deployments, incidents and keys works; deleting
+          and renaming are switched off so the demo stays intact.
+        </p>
+      )}
       <main id="main" className="mx-auto max-w-6xl px-4 py-8">
         {logout.error && (
           <Alert tone="error" title="Could not log out" className="mb-4">

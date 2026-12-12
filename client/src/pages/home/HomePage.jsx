@@ -193,7 +193,7 @@ export function HomePage() {
             <div>
               <p className="text-lg font-semibold">Look around with real-looking data.</p>
               <p className="mt-1 text-sm text-indigo-100">
-                The demo account is shared and rebuilt on every seed, so click anything.
+                The demo account is shared, so deleting and renaming are switched off there.
               </p>
             </div>
             <Button
