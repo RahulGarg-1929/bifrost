@@ -39,7 +39,7 @@ export function BridgeHero() {
   const last = Math.max(1, deployments.length - 1);
 
   return (
-    <figure className="relative overflow-hidden rounded-3xl border border-line bg-surface/70 px-4 pt-6 pb-4 shadow-raised sm:px-8">
+    <figure className="@container relative overflow-hidden rounded-3xl border border-line bg-surface/70 px-4 pt-6 pb-4 shadow-raised sm:px-8">
       <figcaption className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="font-mono text-sm font-semibold text-fg">
@@ -78,7 +78,8 @@ export function BridgeHero() {
             ? `${data.total} deployments of ${data.name} drawn as dots on an arc, ${data.failed} of them failed`
             : 'The bridge, waiting for deployments'
         }
-        className="-mt-10 w-full overflow-visible"
+        // Wide enough, the arc rises into the caption row, beside the level card.
+        className="mt-2 w-full overflow-visible @2xl:-mt-10"
       >
         <defs>
           <filter id="glow" x="-100%" y="-100%" width="300%" height="300%">
