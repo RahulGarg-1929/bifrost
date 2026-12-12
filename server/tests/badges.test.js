@@ -48,7 +48,7 @@ describe('GET /api/v1/badges/:projectId/dora.svg', () => {
     expect(res.headers['cross-origin-resource-policy']).toBe('cross-origin');
     const svg = res.body.toString();
     expect(svg).toContain('<title>DORA level: Elite</title>');
-    expect(svg).toContain('#71bfff');
+    expect(svg).toContain('#5f97ff');
     // The app's colours: a navy label, and dark text on the light level colour.
     expect(svg).toContain('fill="#1e2638"');
     expect(svg).toContain('fill="#0e1626"');

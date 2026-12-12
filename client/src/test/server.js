@@ -20,6 +20,10 @@ export const handlers = [
   ),
   http.get('*/api/v1/projects', () => HttpResponse.json({ data: [] })),
   http.get('*/api/v1/projects/overview', () => HttpResponse.json({ data: [] })),
+  // The front page's hero; the demo is not seeded in tests unless a test says so.
+  http.get('*/api/v1/showcase', () =>
+    HttpResponse.json({ error: { code: 'NOT_FOUND', message: 'Not set up' } }, { status: 404 }),
+  ),
   // The incidents page's summary: nothing in the last 30 days, nothing open.
   http.get('*/api/v1/projects/:id/incidents/summary', () =>
     HttpResponse.json({

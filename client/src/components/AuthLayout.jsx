@@ -1,28 +1,28 @@
-import { DORA_LEVEL_LABELS } from '@bifrost/shared';
 import { Outlet } from 'react-router';
-import { LEVEL_SUMMARIES } from '../pages/home/content.js';
+import { BridgeHero } from '../pages/home/BridgeHero.jsx';
 import { BrandMark } from './BrandMark.jsx';
-import { LEVEL_STYLES } from './levels.js';
-import { cx } from './ui/cx.js';
-
-const LEVELS_HIGH_TO_LOW = ['elite', 'high', 'medium', 'low'];
 
 /**
  * The frame around the log in and sign up pages. On wide screens a panel beside the form
- * says what Bifrost rates you on, the four DORA levels, in the brand's own colours. The
+ * shows what Bifrost does with the demo's real deployments on the bridge. The
  * forms themselves render in the outlet, unchanged.
  */
 export function AuthLayout() {
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
       <aside className="relative hidden overflow-hidden border-r border-line-subtle bg-frame lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
-        {/* The mark, very large and faint, as the panel's only decoration. */}
-        <BrandMark className="pointer-events-none absolute -right-24 -bottom-40 size-[34rem] opacity-[0.07]" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-96 bg-aurora opacity-70"
+        />
 
-        <p className="text-[13px] font-medium text-fg-subtle">DORA metrics from your CI</p>
+        <p className="relative flex items-center gap-2 font-display text-[15px] font-bold text-fg">
+          <BrandMark className="size-6" />
+          Bifrost
+        </p>
 
-        <div className="relative max-w-md">
-          <h2 className="text-3xl leading-tight font-semibold tracking-[-0.02em] text-fg">
+        <div className="relative max-w-xl">
+          <h2 className="text-3xl leading-tight font-bold text-fg">
             Know how fast and how safely your team ships.
           </h2>
           <p className="mt-3 text-fg-subtle">
@@ -30,22 +30,10 @@ export function AuthLayout() {
             so you can see where delivery stands and what to improve next.
           </p>
 
-          <ul className="mt-10 space-y-4">
-            {LEVELS_HIGH_TO_LOW.map((level) => (
-              <li key={level} className="flex gap-3">
-                <span
-                  aria-hidden="true"
-                  className={cx('mt-1.5 h-3 w-1 shrink-0 rounded-full', LEVEL_STYLES[level].bg)}
-                />
-                <p className="text-sm">
-                  <span className={cx('font-semibold', LEVEL_STYLES[level].text)}>
-                    {DORA_LEVEL_LABELS[level]}
-                  </span>{' '}
-                  <span className="text-fg-subtle">{LEVEL_SUMMARIES[level]}</span>
-                </p>
-              </li>
-            ))}
-          </ul>
+          {/* The demo's real last 30 days, the same bridge as the front page. */}
+          <div className="mt-10">
+            <BridgeHero />
+          </div>
         </div>
 
         <p className="relative text-xs text-fg-faint">
