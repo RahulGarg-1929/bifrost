@@ -17,16 +17,16 @@ export function IncidentRow({ projectId, incident }) {
 
   return (
     <>
-      <tr className="border-t border-slate-100">
+      <tr className="border-t border-line-subtle">
         <td className="py-3 pr-4 whitespace-nowrap">{formatDateTime(incident.startedAt)}</td>
-        <td className="py-3 pr-4 font-medium text-slate-900">{incident.title}</td>
+        <td className="py-3 pr-4 font-medium text-fg">{incident.title}</td>
         <td className="py-3 pr-4">
           <Badge tone={SEVERITY_TONES[incident.severity]}>{incident.severity.toUpperCase()}</Badge>
         </td>
         <td className="py-3 pr-4">{incident.environment}</td>
         <td className="py-3 pr-4 whitespace-nowrap">
           {isResolved ? (
-            <span className="text-slate-600">
+            <span className="text-fg-muted">
               Resolved after {formatDuration(incident.durationSeconds)}
             </span>
           ) : (
@@ -47,7 +47,7 @@ export function IncidentRow({ projectId, incident }) {
       </tr>
       {isOpen && (
         <tr id={detailsId}>
-          <td colSpan={COLUMNS} className="bg-slate-50 px-4 py-4">
+          <td colSpan={COLUMNS} className="bg-subtle px-4 py-4">
             <IncidentDetails projectId={projectId} incident={incident} />
           </td>
         </tr>
@@ -68,18 +68,18 @@ function IncidentDetails({ projectId, incident }) {
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <div className="space-y-3 text-sm">
-        <p className="text-slate-700">
+        <p className="text-fg-secondary">
           {SEVERITY_LABELS[incident.severity]} in {incident.environment}.
         </p>
         {incident.description && (
-          <p className="whitespace-pre-line text-slate-700">{incident.description}</p>
+          <p className="whitespace-pre-line text-fg-secondary">{incident.description}</p>
         )}
         <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
-          <dt className="text-slate-500">Started</dt>
+          <dt className="text-fg-subtle">Started</dt>
           <dd>{formatDateTime(incident.startedAt)}</dd>
-          <dt className="text-slate-500">Resolved</dt>
+          <dt className="text-fg-subtle">Resolved</dt>
           <dd>{isResolved ? formatDateTime(incident.resolvedAt) : 'Not yet'}</dd>
-          <dt className="text-slate-500">Users affected for</dt>
+          <dt className="text-fg-subtle">Users affected for</dt>
           <dd>{isResolved ? formatDuration(incident.durationSeconds) : 'Still going'}</dd>
         </dl>
         <LinkedDeployment projectId={projectId} deploymentId={incident.causedByDeploymentId} />
@@ -122,7 +122,9 @@ function IncidentDetails({ projectId, incident }) {
 
         {isConfirmingDelete ? (
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm text-slate-700">Delete this incident? This cannot be undone.</p>
+            <p className="text-sm text-fg-secondary">
+              Delete this incident? This cannot be undone.
+            </p>
             <Button
               variant="danger"
               size="sm"
@@ -150,16 +152,16 @@ function LinkedDeployment({ projectId, deploymentId }) {
 
   if (!deploymentId) {
     return (
-      <p className="text-slate-500">
+      <p className="text-fg-subtle">
         No deployment linked, so it does not count as a failed change.
       </p>
     );
   }
-  if (isPending) return <p className="text-slate-500">Loading the linked deployment...</p>;
-  if (error) return <p className="text-slate-500">The linked deployment could not be loaded.</p>;
+  if (isPending) return <p className="text-fg-subtle">Loading the linked deployment...</p>;
+  if (error) return <p className="text-fg-subtle">The linked deployment could not be loaded.</p>;
 
   return (
-    <p className="text-slate-700">
+    <p className="text-fg-secondary">
       Caused by the deployment of{' '}
       <span className="font-mono text-xs">
         {shortSha(deployment.commitSha) || 'unknown commit'}

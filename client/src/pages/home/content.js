@@ -31,33 +31,42 @@ export const STEPS = [
   },
 ];
 
-export const METRICS = [
+// Grouped the way the 2024 DORA report groups them.
+export const METRIC_GROUPS = [
   {
-    kind: 'Throughput',
-    name: 'Deployment frequency',
-    body: 'How often you ship to an environment.',
+    name: 'Throughput',
+    metrics: [
+      { name: 'Deployment frequency', body: 'How often you ship to an environment.' },
+      { name: 'Change lead time', body: 'How long a commit takes to reach production.' },
+      {
+        name: 'Failed deployment recovery time',
+        body: 'How fast service is back after a failed deployment.',
+      },
+    ],
   },
   {
-    kind: 'Throughput',
-    name: 'Change lead time',
-    body: 'How long a commit takes to reach production.',
-  },
-  {
-    kind: 'Throughput',
-    name: 'Recovery time',
-    body: 'How fast service is back after a failed deployment.',
-  },
-  {
-    kind: 'Stability',
-    name: 'Change fail rate',
-    body: 'The share of deployments that fail or cause an incident.',
-  },
-  {
-    kind: 'Stability',
-    name: 'Rework rate',
-    body: 'The share of deployments that were unplanned hotfixes.',
+    name: 'Instability',
+    metrics: [
+      {
+        name: 'Change fail rate',
+        body: 'The share of deployments that fail or cause an incident.',
+      },
+      {
+        name: 'Deployment rework rate',
+        body: 'The share of deployments that were unplanned hotfixes.',
+      },
+    ],
   },
 ];
+
+// What each level means, in one line, for the scale on the front page.
+export const LEVEL_SUMMARIES = {
+  elite:
+    'Deploys daily, ships a change in under a day, fails 5% or less, recovers within the hour.',
+  high: 'Deploys weekly, ships within a week, fails 10% or less, recovers within a day.',
+  medium: 'Deploys monthly, ships within a month, fails 20% or less, recovers within a week.',
+  low: 'Slower or less stable than that on at least one metric.',
+};
 
 export const PROOF_POINTS = [
   {

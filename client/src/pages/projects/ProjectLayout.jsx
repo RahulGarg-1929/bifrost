@@ -18,7 +18,7 @@ export function ProjectLayout() {
 
   if (isPending) {
     return (
-      <p role="status" className="flex items-center gap-2 text-sm text-slate-600">
+      <p role="status" className="flex items-center gap-2 text-sm text-fg-muted">
         <Spinner /> Loading project...
       </p>
     );
@@ -44,8 +44,8 @@ export function ProjectLayout() {
   return (
     <>
       <title>{`${tab.label} · ${project.name} · Bifrost`}</title>
-      <nav aria-label="Breadcrumb" className="text-sm text-slate-500">
-        <Link to="/projects" className="hover:text-slate-900 hover:underline">
+      <nav aria-label="Breadcrumb" className="text-sm text-fg-subtle">
+        <Link to="/projects" className="hover:text-fg hover:underline">
           Projects
         </Link>
         <span aria-hidden="true"> / </span>
@@ -53,13 +53,13 @@ export function ProjectLayout() {
       </nav>
 
       <div className="mt-1 flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{project.name}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-fg">{project.name}</h1>
         {project.repoUrl && (
           <a
             href={project.repoUrl}
             target="_blank"
             rel="noreferrer"
-            className="text-sm text-indigo-600 hover:underline"
+            className="text-sm text-link hover:underline"
           >
             Repository
           </a>
@@ -68,7 +68,7 @@ export function ProjectLayout() {
 
       <nav
         aria-label="Project"
-        className="mt-4 mb-6 flex gap-1 overflow-x-auto border-b border-slate-200"
+        className="mt-4 mb-6 flex gap-1 overflow-x-auto border-b border-line"
       >
         {TABS.map((tab) => (
           <NavLink
@@ -78,9 +78,7 @@ export function ProjectLayout() {
             className={({ isActive }) =>
               cx(
                 '-mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap',
-                isActive
-                  ? 'border-indigo-600 text-indigo-700'
-                  : 'border-transparent text-slate-600 hover:text-slate-900',
+                isActive ? 'border-fg text-fg' : 'border-transparent text-fg-muted hover:text-fg',
               )
             }
           >

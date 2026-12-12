@@ -29,14 +29,14 @@ export function ApiStatus() {
 }
 
 const DOT_COLORS = {
-  pending: 'bg-slate-400',
-  error: 'bg-red-500',
-  ok: 'bg-emerald-500',
+  pending: 'bg-fg-faint',
+  error: 'bg-bad',
+  ok: 'bg-ok',
 };
 
 function StatusRow({ tone, label, detail, title }) {
   return (
-    <div role="status" className="flex items-center gap-2 text-xs text-slate-500">
+    <div role="status" className="flex items-center gap-2 text-xs text-fg-subtle">
       <span className={`h-2 w-2 rounded-full ${DOT_COLORS[tone]}`} aria-hidden="true" />
       <span>{label}</span>
       {detail && (

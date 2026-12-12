@@ -89,7 +89,7 @@ export function ProjectDetailsForm({ project }) {
           <Button type="submit" isLoading={updateProject.isPending}>
             Save changes
           </Button>
-          <p role="status" className="text-sm text-slate-600">
+          <p role="status" className="text-sm text-fg-muted">
             {notice}
           </p>
         </div>

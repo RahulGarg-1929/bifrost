@@ -2,16 +2,16 @@ import { useId } from 'react';
 import { cx } from './cx.js';
 
 const CONTROL =
-  'block w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 shadow-xs ' +
-  'placeholder:text-slate-400 focus:outline-2 focus:outline-offset-0 ' +
-  'disabled:cursor-not-allowed disabled:bg-slate-50';
+  'block w-full rounded-md border bg-canvas px-3 py-1.5 text-sm text-fg ' +
+  'placeholder:text-fg-faint focus:outline-2 focus:outline-offset-0 ' +
+  'disabled:cursor-not-allowed disabled:text-fg-subtle';
 
 const controlClasses = (error) =>
   cx(
     CONTROL,
     error
-      ? 'border-red-400 focus:outline-red-500'
-      : 'border-slate-300 focus:border-indigo-500 focus:outline-indigo-500',
+      ? 'border-bad/60 focus:outline-bad/50'
+      : 'border-line-strong focus:border-link focus:outline-link/40',
   );
 
 /**
@@ -26,7 +26,7 @@ function Field({ label, hint, error, className, children }) {
 
   return (
     <div className={className}>
-      <label htmlFor={id} className="block text-sm font-medium text-slate-700">
+      <label htmlFor={id} className="block text-[13px] font-medium text-fg-muted">
         {label}
       </label>
       <div className="mt-1">
@@ -38,12 +38,12 @@ function Field({ label, hint, error, className, children }) {
         })}
       </div>
       {hint && !error && (
-        <p id={hintId} className="mt-1 text-xs text-slate-500">
+        <p id={hintId} className="mt-1 text-xs text-fg-subtle">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="mt-1 text-xs text-red-600">
+        <p id={errorId} className="mt-1 text-xs text-bad">
           {error}
         </p>
       )}
@@ -94,15 +94,15 @@ export function CheckboxField({ label, hint, className, ...props }) {
         id={id}
         type="checkbox"
         aria-describedby={hintId}
-        className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-indigo-600"
+        className="mt-0.5 h-4 w-4 rounded border-line-strong accent-link"
         {...props}
       />
       <div>
-        <label htmlFor={id} className="text-sm font-medium text-slate-700">
+        <label htmlFor={id} className="text-sm font-medium text-fg-secondary">
           {label}
         </label>
         {hint && (
-          <p id={hintId} className="text-xs text-slate-500">
+          <p id={hintId} className="text-xs text-fg-subtle">
             {hint}
           </p>
         )}

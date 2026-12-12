@@ -13,7 +13,7 @@ export function DeploymentRow({ projectId, deployment }) {
 
   return (
     <>
-      <tr className="border-t border-slate-100">
+      <tr className="border-t border-line-subtle">
         <td className="py-3 pr-4 whitespace-nowrap">{formatDateTime(deployment.deployedAt)}</td>
         <td className="py-3 pr-4">{deployment.environment}</td>
         <td className="py-3 pr-4">
@@ -26,7 +26,7 @@ export function DeploymentRow({ projectId, deployment }) {
           {deployment.commitSha ? shortSha(deployment.commitSha) : '—'}
         </td>
         <td className="py-3 pr-4">{formatDuration(deployment.leadTimeSeconds)}</td>
-        <td className="py-3 pr-4 text-slate-600">{SOURCE_LABELS[deployment.source]}</td>
+        <td className="py-3 pr-4 text-fg-muted">{SOURCE_LABELS[deployment.source]}</td>
         <td className="py-3 text-right">
           <Button
             variant="ghost"
@@ -41,7 +41,7 @@ export function DeploymentRow({ projectId, deployment }) {
       </tr>
       {isOpen && (
         <tr id={detailsId}>
-          <td colSpan={COLUMNS} className="bg-slate-50 px-4 py-4">
+          <td colSpan={COLUMNS} className="bg-subtle px-4 py-4">
             <DeploymentDetails projectId={projectId} deployment={deployment} />
           </td>
         </tr>
@@ -61,22 +61,22 @@ function DeploymentDetails({ projectId, deployment }) {
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
-        <dt className="text-slate-500">Commit</dt>
+        <dt className="text-fg-subtle">Commit</dt>
         <dd className="font-mono text-xs break-all">{deployment.commitSha ?? '—'}</dd>
-        <dt className="text-slate-500">Branch or tag</dt>
+        <dt className="text-fg-subtle">Branch or tag</dt>
         <dd>{deployment.ref ?? '—'}</dd>
-        <dt className="text-slate-500">Committed at</dt>
+        <dt className="text-fg-subtle">Committed at</dt>
         <dd>{formatDateTime(deployment.committedAt) || '—'}</dd>
-        <dt className="text-slate-500">External ID</dt>
+        <dt className="text-fg-subtle">External ID</dt>
         <dd className="font-mono text-xs break-all">{deployment.externalId ?? '—'}</dd>
-        <dt className="text-slate-500">Link</dt>
+        <dt className="text-fg-subtle">Link</dt>
         <dd>
           {deployment.url ? (
             <a
               href={deployment.url}
               target="_blank"
               rel="noreferrer"
-              className="text-indigo-600 hover:underline"
+              className="text-link hover:underline"
             >
               Open CI run
             </a>
@@ -111,7 +111,7 @@ function DeploymentDetails({ projectId, deployment }) {
 
         {isConfirmingDelete ? (
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-fg-secondary">
               Delete this deployment? Incidents linked to it are kept but unlinked.
             </p>
             <Button

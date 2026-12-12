@@ -7,7 +7,7 @@ export function Pagination({ meta, noun, onPageChange, isLoading = false }) {
 
   return (
     <nav aria-label="Pagination" className="mt-4 flex items-center justify-between gap-4">
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-fg-muted">
         Page {page} of {totalPages} · {total} {noun}
       </p>
       <div className="flex gap-2">

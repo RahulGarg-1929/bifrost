@@ -46,7 +46,7 @@ export function OpenIncidentForm({ project, onDone }) {
       <h2 id="open-incident-heading" className="text-lg font-semibold">
         Open an incident
       </h2>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-fg-muted">
         A period when users were affected. Link the deployment that caused it, if you know it.
       </p>
 

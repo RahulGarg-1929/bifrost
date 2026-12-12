@@ -21,10 +21,10 @@ export class ErrorBoundary extends Component {
     return (
       <div
         role="alert"
-        className="mx-auto mt-24 max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center"
+        className="mx-auto mt-24 max-w-md rounded-lg border border-line bg-surface p-8 text-center"
       >
         <h1 className="text-lg font-semibold">Something went wrong</h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-fg-muted">
           The page hit an unexpected error. Reloading usually fixes it.
         </p>
         <Button onClick={() => window.location.reload()} className="mt-6">

@@ -30,7 +30,7 @@ export function CopyButton({ text, label = 'Copy', size = 'sm', variant = 'secon
       <Button size={size} variant={variant} onClick={copy}>
         {label}
       </Button>
-      <span role="status" className="text-xs text-slate-600">
+      <span role="status" className="text-xs text-fg-muted">
         {state === 'copied' && 'Copied'}
         {state === 'failed' && 'Could not copy. Select the text and copy it by hand.'}
       </span>

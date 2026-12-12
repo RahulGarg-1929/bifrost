@@ -21,10 +21,10 @@ export function DeleteProject({ project }) {
 
   return (
     <Card as="section" aria-labelledby="delete-heading">
-      <h2 id="delete-heading" className="text-lg font-semibold text-red-800">
+      <h2 id="delete-heading" className="text-lg font-semibold text-bad">
         Delete this project
       </h2>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-fg-muted">
         Deletes the project with all its deployments, incidents and API keys. This cannot be undone.
       </p>
 

@@ -17,7 +17,7 @@ export function BadgeSection({ project }) {
       <h2 id="badge-heading" className="text-lg font-semibold">
         README badge
       </h2>
-      <p className="mt-1 text-sm text-slate-600">
+      <p className="mt-1 text-sm text-fg-muted">
         Show this project&apos;s DORA level for the last 30 days in your README, like a build status
         badge. It updates by itself as deployments come in.
       </p>
@@ -41,12 +41,12 @@ export function BadgeSection({ project }) {
         <div className="mt-4 space-y-3">
           <img src={url} alt="This project's DORA level badge" height="20" />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm font-medium text-slate-700">Markdown for your README</p>
+            <p className="text-sm font-medium text-fg-secondary">Markdown for your README</p>
             <CopyButton text={markdown} label="Copy Markdown" />
           </div>
           <pre
             aria-label="Badge Markdown"
-            className="overflow-x-auto rounded-lg bg-slate-900 p-4 font-mono text-xs text-slate-100"
+            className="overflow-x-auto rounded-lg bg-code p-4 font-mono text-xs text-fg-secondary"
           >
             {markdown}
           </pre>
