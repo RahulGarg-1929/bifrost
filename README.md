@@ -505,13 +505,12 @@ mock the API at the network level with MSW. Details, manual checks and the bug l
 - **Claude Code (Anthropic):** wrote the project scaffold (tooling, server core, client shell,
   Docker and CI), the whole API, the projects, deployments, incidents and settings pages with the
   shared UI kit, the deployment setup, and later polish (the front page, performance levels,
-  caching, the demo account guard and the README badge), and the redesign: the "night bridge"
-  theme and logo, the Low-to-Elite level rulers and the "What stands out" insights. Each change
-  went through a pull request
-  with CI, and those commits carry a `Co-Authored-By: Claude` trailer, so `git log` shows exactly
-  who wrote what. For the redesign it also made small edits to the Code0-built dashboard and login
-  files, each in its own commit: colour class names moved to theme tokens, one `days` prop, and
-  the line that places the insights panel. Their logic is unchanged.
+  caching, the demo account guard and the README badge), and the redesign: the "night bridge" theme
+  and logo, the Low-to-Elite level rulers and the "What stands out" insights. Each change went
+  through a pull request with CI, and those commits carry a `Co-Authored-By: Claude` trailer, so
+  `git log` shows exactly who wrote what. For the redesign it also made small edits to the
+  Code0-built dashboard and login files, each in its own commit: colour class names moved to theme
+  tokens, one `days` prop, and the line that places the insights panel. Their logic is unchanged.
 
 ## License
 
