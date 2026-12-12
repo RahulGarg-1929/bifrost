@@ -1,6 +1,6 @@
 # Screenshots
 
-Retaken on 12 Dec 2026 after the second design pass, from a local build seeded with
+Retaken on 13 Dec 2026 after the design critique pass, from a local build seeded with
 `npm run seed`, logged in as the demo account, with Playwright's Chromium at 1280×800
 (2× pixel density, resized to 1600 px wide) and 390×844 for the phone view. The demo-account
 notice was hidden for the pictures.

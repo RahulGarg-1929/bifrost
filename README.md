@@ -38,7 +38,7 @@ service wakes up.
   ingest API, like any other team's pipeline would.
 - **Shipped like a production service.** Deploys only after CI is green, a `/readyz` health check
   that pings the database, a non-root Docker image, and hashed assets cached for a year.
-- **444 tests** across the shared package, the API (against a real in-memory MongoDB) and the
+- **449 tests** across the shared package, the API (against a real in-memory MongoDB) and the
   React client, run with lint, format check and a Docker smoke test on every push.
 - **Built partly with Frigga's Code0.** The login and the dashboard were built with Code0; five
   activities are documented in [docs/CODE0.md](docs/CODE0.md).
@@ -451,7 +451,7 @@ npm test -w server       # API tests against an in-memory MongoDB
 npm test -w client       # React tests with a mocked network
 ```
 
-444 tests: 85 in the shared package, 203 for the API and 156 for the client.
+449 tests: 85 in the shared package, 203 for the API and 161 for the client.
 
 Server tests drive the real Express app with Supertest against a real (in-memory) MongoDB, so they
 check HTTP responses and database behaviour together. Client tests render real components and
@@ -525,13 +525,17 @@ widths and an accessibility scan. Details, what that pass found and the bug log 
   pass: the sidebar, the UI kit's tooltips, toasts and skeletons, the projects overview, the
   dashboard's gauge, focus panel and trend lines, the deployments and incidents timelines, the
   settings page layout and the split sign-in screen (which wraps the Code0-built form without
-  changing it). Each change went
+  changing it), and a design critique pass: the gauge, rulers and charts lit only where a colour
+  means something, a compact row of metric cards, plain environment labels instead of chips,
+  denser tables, a quieter delete button and a README badge in the app's colours. Each change went
   through a pull request with CI, and those commits carry a `Co-Authored-By: Claude` trailer, so
   `git log` shows exactly who wrote what. For the redesign it also made small edits to the
   Code0-built dashboard and login files, each in its own commit: colour class names moved to theme
   tokens, one `days` prop, the line that places the insights panel, a wrapper so the chart's
-  screen-reader table stays hidden, and in the second pass the classes that style the 30/90-day
-  switch plus one `trend` prop. Their logic is unchanged.
+  screen-reader table stays hidden, in the second pass the classes that style the 30/90-day
+  switch plus one `trend` prop, and in the critique pass class names only (the toolbar labels,
+  the metric cards' size and grid, and the chart's gridlines and bar spacing). Their logic is
+  unchanged.
 
 ## License
 
