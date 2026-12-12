@@ -14,6 +14,7 @@ import {
   Th,
 } from '../../components/ui/index.js';
 import { localMonth } from '../../lib/format.js';
+import { IncidentOverview } from './IncidentOverview.jsx';
 import { IncidentRow } from './IncidentRow.jsx';
 import { INCIDENT_COLUMNS, SEVERITY_OPTIONS, STATUS_FILTER_OPTIONS } from './labels.js';
 import { OpenIncidentForm } from './OpenIncidentForm.jsx';
@@ -63,6 +64,8 @@ export function IncidentsPage() {
       </div>
 
       {isOpening && <OpenIncidentForm project={project} onDone={() => setIsOpening(false)} />}
+
+      {!isFiltered && filters.page === 1 && <IncidentOverview projectId={project.id} />}
 
       {/* A compact filter bar: each select's "All ..." option already names it, so the
           labels are for screen readers only. */}

@@ -18,6 +18,17 @@ export function useIncidents(projectId, filters) {
   });
 }
 
+/** The last 30 days by severity, and every open incident (GET /incidents/summary). */
+export function useIncidentSummary(projectId) {
+  return useQuery({
+    queryKey: [...incidentKeys.all(projectId), 'summary'],
+    queryFn: ({ signal }) =>
+      apiFetch(`/api/v1/projects/${projectId}/incidents/summary`, { signal }).then(
+        (res) => res.data,
+      ),
+  });
+}
+
 // Incidents feed change fail rate and recovery time, so every change refreshes the
 // project's data, metrics included.
 export function useCreateIncident(projectId) {

@@ -329,7 +329,7 @@ function DeployStrip({ timeline, trend, highlight }) {
               title={`${formatShortDay(deployment.deployedAt)} · ${deployment.commitSha?.slice(0, 7) ?? 'deployment'}${
                 deployment.failed ? ' · failed' : ''
               }`}
-              style={{ left: `${at(deployment.deployedAt)}%`, '--delay': `${index * 12}ms` }}
+              style={{ left: `${at(deployment.deployedAt)}%`, animationDelay: `${index * 12}ms` }}
               className={cx(
                 'absolute bottom-0 h-5 w-[3px] -translate-x-1/2 animate-drop rounded-full transition-opacity duration-300',
                 deployment.failed

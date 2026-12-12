@@ -88,13 +88,13 @@
   --animate-enter: enter 180ms var(--ease-out-quart) both;
   --animate-toast: toast-in 220ms var(--ease-out-quart) both;
   --animate-shimmer: shimmer 1.6s linear infinite;
-  /* A deployment dropping onto the bridge; set --delay on each dot to stagger them. */
-  --animate-drop: drop 520ms var(--ease-out-quart) var(--delay, 0ms) both;
+  /* A deployment dropping onto the bridge; set animation-delay on each one to stagger them. */
+  --animate-drop: drop 520ms var(--ease-out-quart) both;
   /* A ring spreading out from something live: an open incident, a listening screen. */
   --animate-ping-soft: ping-soft 2s var(--ease-out-quart) infinite;
   /* A drill-down opening under the row or tile that asked for it. */
   --animate-unfold: unfold 260ms var(--ease-out-quart) both;
-  --animate-confetti: confetti 2.8s linear var(--delay, 0ms) infinite;
+  --animate-confetti: confetti 2.8s linear infinite;
   --animate-reveal: reveal 900ms var(--ease-out-quart) both;
 
   @keyframes enter {

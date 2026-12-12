@@ -94,7 +94,7 @@ export function DeploymentStory({ projectId, deployment }) {
           step.link ? (
             <li
               key={`link-${index}`}
-              style={{ '--delay': `${index * 90}ms` }}
+              style={{ animationDelay: `${index * 90}ms` }}
               className="flex animate-drop items-center gap-2 text-xs font-semibold md:mt-1 md:flex-1 md:flex-col md:items-stretch md:gap-1 md:px-2 md:text-center"
             >
               <span
@@ -111,7 +111,7 @@ export function DeploymentStory({ projectId, deployment }) {
           ) : (
             <li
               key={step.label}
-              style={{ '--delay': `${index * 90}ms` }}
+              style={{ animationDelay: `${index * 90}ms` }}
               className="min-w-0 animate-drop md:max-w-52 md:shrink-0"
             >
               <p

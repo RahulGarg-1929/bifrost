@@ -78,10 +78,18 @@ export function ProjectsPage() {
           <p className="mt-1 max-w-sm text-sm text-fg-subtle">
             Create one, then add an API key so your CI pipeline can report deployments.
           </p>
-          <Button className="mt-5" onClick={() => setIsCreating(true)}>
-            <Plus aria-hidden="true" />
-            Create your first project
-          </Button>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <Link
+              to="/welcome"
+              className="inline-flex h-9 items-center rounded-md bg-primary px-3.5 text-sm font-medium text-canvas transition-colors hover:bg-primary-hover"
+            >
+              Start the guided setup
+            </Link>
+            <Button variant="secondary" onClick={() => setIsCreating(true)}>
+              <Plus aria-hidden="true" />
+              Create your first project
+            </Button>
+          </div>
         </Card>
       )}
 

@@ -10,6 +10,7 @@ import { ProjectLayout } from './pages/projects/ProjectLayout.jsx';
 import { ProjectsPage } from './pages/projects/ProjectsPage.jsx';
 import { LoginPage, RegisterPage } from './pages/AuthPage.jsx';
 import { SettingsPage } from './pages/settings/SettingsPage.jsx';
+import { FirstRunPage } from './pages/welcome/FirstRunPage.jsx';
 
 // The public front page and authentication pages, then the signed-in application routes.
 export function App() {
@@ -22,6 +23,7 @@ export function App() {
       </Route>
       <Route element={<Layout />}>
         <Route path="projects" element={<ProjectsPage />} />
+        <Route path="welcome" element={<FirstRunPage />} />
         <Route path="projects/:projectId" element={<ProjectLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="deployments" element={<DeploymentsPage />} />
