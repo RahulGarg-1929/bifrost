@@ -5,7 +5,9 @@ import { setupServer } from 'msw/node';
 // HTTP responses are scripted. These are the default happy-path responses;
 // a test overrides one with server.use(...) to simulate errors.
 export const handlers = [
-  http.get('*/readyz', () => HttpResponse.json({ status: 'ready', commit: 'abc1234' })),
+  http.get('*/readyz', () =>
+    HttpResponse.json({ status: 'ready', commit: 'abc1234def5678901234567890abcdef1234567' }),
+  ),
   http.get('*/api/v1/auth/me', () =>
     HttpResponse.json({
       data: {
