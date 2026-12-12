@@ -127,7 +127,7 @@ export function HomePage() {
               height="1000"
               loading="lazy"
               decoding="async"
-              alt="The Checkout API dashboard in the demo: its DORA level, each metric on the Low to Elite scale, and the metric cards below."
+              alt="The Storefront Web dashboard in the demo: a Medium DORA level, each metric on the Low to Elite scale, and what to focus on next."
               className="h-auto w-full"
             />
           </figure>

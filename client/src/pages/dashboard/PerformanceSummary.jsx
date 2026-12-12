@@ -120,9 +120,7 @@ export function PerformanceSummary({ metrics, days }) {
                   <span className="shrink-0 text-right">
                     {level ? (
                       <>
-                        <span className="text-fg-secondary tabular-nums">
-                          {formatValue(key, metrics[key])}
-                        </span>{' '}
+                        <span className="text-fg-secondary">{formatValue(key, metrics[key])}</span>{' '}
                         <span className={cx('font-medium', TEXT[level])}>
                           {DORA_LEVEL_LABELS[level]}
                         </span>
