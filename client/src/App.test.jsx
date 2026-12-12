@@ -35,9 +35,9 @@ describe('App', () => {
 
     renderWithProviders(<App />);
 
-    expect(
-      await screen.findByText('API unavailable: Database is not reachable'),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByText('API unavailable: Database is not reachable')).toBeInTheDocument(),
+    );
   });
 
   it('shows a not-found page for unknown routes', async () => {

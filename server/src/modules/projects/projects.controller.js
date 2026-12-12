@@ -1,7 +1,12 @@
+import { getProjectsOverview } from '../metrics/overview.js';
 import { createProject, deleteProject, listProjects, updateProject } from './projects.service.js';
 
 export async function list(req, res) {
   res.json({ data: await listProjects(req.user._id) });
+}
+
+export async function overview(req, res) {
+  res.json({ data: await getProjectsOverview(await listProjects(req.user._id)) });
 }
 
 export async function create(req, res) {

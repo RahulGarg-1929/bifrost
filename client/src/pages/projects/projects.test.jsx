@@ -44,6 +44,52 @@ describe('Projects page', () => {
     ).toEqual(['staging', 'production']);
   });
 
+  it("sums up each project's health from the overview", async () => {
+    server.use(
+      listProjects([checkout]),
+      http.get('*/api/v1/projects/overview', () =>
+        HttpResponse.json({
+          data: [
+            {
+              projectId: checkout.id,
+              environment: 'production',
+              days: 30,
+              level: 'medium',
+              constraint: 'changeFailRate',
+              deployments: 42,
+              series: [{ date: '2026-12-12', deployments: 2, failed: 1 }],
+              lastDeployment: {
+                environment: 'production',
+                status: 'failed',
+                commitSha: 'abcdef1234',
+                deployedAt: new Date(Date.now() - 3 * 3600 * 1000).toISOString(),
+              },
+              openIncidents: 2,
+            },
+          ],
+        }),
+      ),
+    );
+    renderWithProviders(<App />, { route: '/projects' });
+
+    await screen.findByRole('heading', { name: 'Projects' });
+    const card = await within(screen.getByRole('main')).findByRole('link', {
+      name: /Checkout API/,
+    });
+    expect(await within(card).findByText('Medium')).toBeInTheDocument();
+    expect(within(card).getByText(/production deployments in 30 days/)).toHaveTextContent(
+      '42 production deployments in 30 days',
+    );
+    expect(within(card).getByText('Focus: change fail rate')).toBeInTheDocument();
+    expect(within(card).getByText('Failed')).toBeInTheDocument();
+    expect(within(card).getByText('abcdef1')).toBeInTheDocument();
+    expect(within(card).getByText('3 hours ago')).toBeInTheDocument();
+    expect(within(card).getByText('2 open incidents')).toBeInTheDocument();
+
+    const totals = screen.getByText('Open incidents').closest('div');
+    expect(within(totals).getByText('2')).toBeInTheDocument();
+  });
+
   it('invites the user to create a first project when there are none', async () => {
     server.use(listProjects([]));
     renderWithProviders(<App />, { route: '/projects' });
