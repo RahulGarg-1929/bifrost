@@ -126,7 +126,7 @@ export function DashboardPage() {
             </Card>
           ) : (
             <>
-              <PerformanceSummary metrics={data.metrics} />
+              <PerformanceSummary metrics={data.metrics} days={data.days} />
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
                 {METRIC_CARDS.map((card, index) => (
                   <MetricCard
