@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { App } from '../../App.jsx';
 import { renderWithProviders } from '../../test/render.jsx';
@@ -60,10 +61,15 @@ function metricsResponse({
   };
 }
 
-function mockProject() {
+function mockProject(current = project) {
   server.use(
-    http.get(`*/api/v1/projects/${project.id}`, () => HttpResponse.json({ data: project })),
+    http.get(`*/api/v1/projects/${project.id}`, () => HttpResponse.json({ data: current })),
   );
+}
+
+// Shows the query string of the in-memory router, so a test can check what is in the URL.
+function LocationSearch() {
+  return <p data-testid="location-search">{useLocation().search}</p>;
 }
 
 function mockMetrics(resolver) {
@@ -249,6 +255,54 @@ describe('Dashboard controls', () => {
     expect(requested).toEqual(['?days=90&environment=staging']);
   });
 
+  it('keeps the window and environment in the URL, leaving the defaults out', async () => {
+    mockProject();
+    recordRequests();
+    renderWithProviders(
+      <>
+        <App />
+        <LocationSearch />
+      </>,
+      { route },
+    );
+    // Exact matches: toHaveTextContent would also accept a longer query string.
+    const search = () => screen.getByTestId('location-search').textContent;
+
+    expect(await screen.findByText('69 deployments in 30 days')).toBeInTheDocument();
+    expect(search()).toBe('');
+
+    await userEvent.click(screen.getByRole('button', { name: '90 days' }));
+    expect(search()).toBe('?days=90');
+
+    await userEvent.selectOptions(screen.getByLabelText('Environment'), 'staging');
+    expect(search()).toBe('?days=90&environment=staging');
+
+    await userEvent.click(screen.getByRole('button', { name: '30 days' }));
+    expect(search()).toBe('?environment=staging');
+
+    await userEvent.selectOptions(screen.getByLabelText('Environment'), 'production');
+    expect(search()).toBe('');
+  });
+
+  it('defaults to the last environment when the project has no production', async () => {
+    mockProject({ ...project, environments: ['dev', 'qa'] });
+    const requested = recordRequests();
+    renderWithProviders(<App />, { route });
+
+    expect(await screen.findByText('69 deployments in 30 days')).toBeInTheDocument();
+    expect(screen.getByLabelText('Environment')).toHaveValue('qa');
+    expect(requested).toEqual(['?days=30&environment=qa']);
+  });
+
+  it('reads the environment in the URL regardless of case', async () => {
+    mockProject();
+    const requested = recordRequests();
+    renderWithProviders(<App />, { route: `${route}?environment=Staging` });
+
+    expect(await screen.findByText('69 deployments in 30 days')).toBeInTheDocument();
+    expect(requested).toEqual(['?days=30&environment=staging']);
+  });
+
   it('falls back to the defaults for a window or environment the project does not offer', async () => {
     mockProject();
     const requested = recordRequests();
@@ -368,5 +422,24 @@ describe('metric formatting', () => {
     expect(compareMetric(null, 0.1, failRate)).toBeNull();
     expect(compareMetric(0.1, null, failRate)).toBeNull();
     expect(compareMetric(0, 0, failRate).direction).toBe('unchanged');
+
+    // Both read "3h 20m" on the card, so a 30-second difference is not a change.
+    const leadTime = byKey('changeLeadTime');
+    expect(compareMetric(12010, 12040, leadTime).direction).toBe('unchanged');
+    // Both read "2d 4h": the minutes are not shown at that size either.
+    const twoDaysFourHours = 2 * 86400 + 4 * 3600;
+    const change = compareMetric(twoDaysFourHours + 50 * 60, twoDaysFourHours, leadTime);
+    expect(change).toEqual({ direction: 'unchanged', delta: 0 });
+  });
+
+  it.each([
+    [0.1155, 0.1145],
+    [0.0625, 0.0615],
+    [0.3335, 0.3325],
+    [0.0005, 0.0015],
+  ])('a rate change from %s to %s matches the rates shown', (now, before) => {
+    const shown = (rate) => Number.parseFloat(formatRate(rate));
+    const change = compareMetric(now, before, byKey('changeFailRate'));
+    expect(change.delta).toBe(Math.round((shown(now) - shown(before)) * 10) / 10);
   });
 });

@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { Badge, Card } from '../../components/ui/index.js';
 import { cx } from '../../components/ui/cx.js';
-import { compareMetric } from './metricCards.js';
+import { compareMetric, isMissing } from './metricCards.js';
 
 // The word is in the badge, so better or worse never depends on colour alone.
 const DIRECTIONS = {
@@ -28,7 +28,7 @@ export function MetricCard({ card, metric, previous, days }) {
       <p
         className={cx(
           'mt-2 text-2xl font-semibold tracking-tight',
-          value === null || value === undefined ? 'text-slate-400' : 'text-slate-900',
+          isMissing(value) ? 'text-slate-400' : 'text-slate-900',
         )}
       >
         {card.format(value)}

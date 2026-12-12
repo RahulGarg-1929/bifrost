@@ -24,7 +24,9 @@ export function DashboardPage() {
 
   const fallbackEnvironment = defaultEnvironment(project.environments);
   const requestedDays = Number(searchParams.get('days'));
-  const requestedEnvironment = searchParams.get('environment');
+  // Environment names are stored lowercase (the API lowercases them too), so ?environment=
+  // Staging still means staging rather than quietly falling back to the default.
+  const requestedEnvironment = searchParams.get('environment')?.toLowerCase();
   const days = METRIC_WINDOWS.includes(requestedDays) ? requestedDays : DEFAULT_DAYS;
   const environment = project.environments.includes(requestedEnvironment)
     ? requestedEnvironment
