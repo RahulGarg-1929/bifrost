@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, useParams } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router';
 import { useProject } from '../../api/projects.js';
 import { Alert, Spinner } from '../../components/ui/index.js';
 import { cx } from '../../components/ui/cx.js';
@@ -14,6 +14,7 @@ const TABS = [
 export function ProjectLayout() {
   const { projectId } = useParams();
   const { data: project, error, isPending } = useProject(projectId);
+  const { pathname } = useLocation();
 
   if (isPending) {
     return (
@@ -37,8 +38,12 @@ export function ProjectLayout() {
     );
   }
 
+  // The browser tab names the page and the project, e.g. "Incidents · Checkout API · Bifrost".
+  const tab = TABS.find((t) => t.to && pathname.endsWith(`/${t.to}`)) ?? TABS[0];
+
   return (
     <>
+      <title>{`${tab.label} · ${project.name} · Bifrost`}</title>
       <nav aria-label="Breadcrumb" className="text-sm text-slate-500">
         <Link to="/projects" className="hover:text-slate-900 hover:underline">
           Projects
@@ -61,7 +66,10 @@ export function ProjectLayout() {
         )}
       </div>
 
-      <nav aria-label="Project" className="mt-4 mb-6 flex gap-1 border-b border-slate-200">
+      <nav
+        aria-label="Project"
+        className="mt-4 mb-6 flex gap-1 overflow-x-auto border-b border-slate-200"
+      >
         {TABS.map((tab) => (
           <NavLink
             key={tab.label}
@@ -69,7 +77,7 @@ export function ProjectLayout() {
             end={tab.end}
             className={({ isActive }) =>
               cx(
-                '-mb-px border-b-2 px-3 py-2 text-sm font-medium',
+                '-mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap',
                 isActive
                   ? 'border-indigo-600 text-indigo-700'
                   : 'border-transparent text-slate-600 hover:text-slate-900',
