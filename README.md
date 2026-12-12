@@ -20,6 +20,8 @@ service wakes up.
   time and rework rate over 30 or 90 days, compared with the period before. Each rated metric gets
   an Elite, High, Medium or Low level against the DORA 2024 benchmarks, and the weakest one is
   flagged as the thing to focus on next.
+- **A live DORA badge for your README.** Opt in per project and paste one line of Markdown;
+  the badge shows the current level, never the numbers.
 - **One step in any CI pipeline.** Deployments arrive through a per-project API key (stored only
   as a hash), and each one has an `externalId`, so a retried CI job never counts a deploy twice.
 - **Bifrost measures itself.** After CI passes on `main`, Render deploys the new commit and the
@@ -27,7 +29,7 @@ service wakes up.
   ingest API, like any other team's pipeline would.
 - **Shipped like a production service.** Deploys only after CI is green, a `/readyz` health check
   that pings the database, a non-root Docker image, and hashed assets cached for a year.
-- **374 tests** across the shared package, the API (against a real in-memory MongoDB) and the
+- **384 tests** across the shared package, the API (against a real in-memory MongoDB) and the
   React client, run with lint, format check and a Docker smoke test on every push.
 - **Built partly with Frigga's Code0.** The login and the dashboard were built with Code0; five
   activities are documented in [docs/CODE0.md](docs/CODE0.md).
@@ -168,7 +170,8 @@ bifrost/
 │   │   ├── lib/               AppError, logger, slugify
 │   │   ├── middleware/        validate, auth, API keys, rate limits, demo guard, errors
 │   │   ├── modules/           one folder per feature: auth, projects, apiKeys,
-│   │   │                      deployments, ingest, incidents, metrics, health
+│   │   │                      deployments, ingest, incidents, metrics, badges,
+│   │   │                      health
 │   │   ├── scripts/seed.js    demo account with 180 days of history
 │   │   └── routes.js          /api/v1 router
 │   └── tests/                 Supertest + in-memory MongoDB
@@ -212,15 +215,16 @@ emails are registered.
 All project routes need a signed-in user, and each user only ever sees their own projects.
 Another user's project answers 404, not 403, so ids cannot be probed.
 
-| Method | Path                          | Body                                                       | Success                   |
-| ------ | ----------------------------- | ---------------------------------------------------------- | ------------------------- |
-| GET    | `/api/v1/projects`            | none                                                       | 200 `{ data: [project] }` |
-| POST   | `/api/v1/projects`            | `{ name, slug?, description?, repoUrl?, environments? }`   | 201 `{ data: project }`   |
-| GET    | `/api/v1/projects/:projectId` | none                                                       | 200 `{ data: project }`   |
-| PATCH  | `/api/v1/projects/:projectId` | any of the create fields; `null` clears description or URL | 200 `{ data: project }`   |
-| DELETE | `/api/v1/projects/:projectId` | none                                                       | 204, its API keys too     |
+| Method | Path                          | Body                                                                        | Success                   |
+| ------ | ----------------------------- | --------------------------------------------------------------------------- | ------------------------- |
+| GET    | `/api/v1/projects`            | none                                                                        | 200 `{ data: [project] }` |
+| POST   | `/api/v1/projects`            | `{ name, slug?, description?, repoUrl?, environments? }`                    | 201 `{ data: project }`   |
+| GET    | `/api/v1/projects/:projectId` | none                                                                        | 200 `{ data: project }`   |
+| PATCH  | `/api/v1/projects/:projectId` | any of the create fields or `publicBadge`; `null` clears description or URL | 200 `{ data: project }`   |
+| DELETE | `/api/v1/projects/:projectId` | none                                                                        | 204, its API keys too     |
 
-A project is `{ id, name, slug, description, repoUrl, environments, createdAt, updatedAt }`.
+A project is `{ id, name, slug, description, repoUrl, environments, publicBadge, createdAt,
+updatedAt }`.
 The slug is derived from the name when it is not sent ("Checkout API" becomes `checkout-api`) and
 is unique per user (409 on the `slug` field otherwise). Environments default to
 `["staging", "production"]`.
@@ -316,6 +320,23 @@ exactly one level:
 The overall level is the weakest rated metric, shown as the one to focus on next. Rework rate is
 newer and the report gives no levels for it, so it is not rated.
 
+### DORA level badge
+
+| Method | Path                                 | Query              | Success       |
+| ------ | ------------------------------------ | ------------------ | ------------- |
+| GET    | `/api/v1/badges/:projectId/dora.svg` | `?environment=...` | 200 SVG image |
+
+A project's overall DORA level over the last 30 days as an SVG badge for a README, with no
+sign-in. It is opt-in: the owner switches `publicBadge` on (Settings has a toggle, a preview and
+the Markdown to copy), and any other project answers 404, the same as one that does not exist.
+The badge shows only the level, never the numbers. It has its own rate limit (120 requests per IP
+every 15 minutes), is cached for 5 minutes, and is served with
+`Cross-Origin-Resource-Policy: cross-origin` so GitHub's image proxy can load it.
+
+```markdown
+![DORA level](https://your-bifrost.example.com/api/v1/badges/<projectId>/dora.svg)
+```
+
 ### Reporting deployments from CI
 
 | Method | Path                         | Auth                            | Success                                                              |
@@ -410,7 +431,7 @@ npm test -w server       # API tests against an in-memory MongoDB
 npm test -w client       # React tests with a mocked network
 ```
 
-374 tests: 77 in the shared package, 178 for the API and 119 for the client.
+384 tests: 77 in the shared package, 185 for the API and 122 for the client.
 
 Server tests drive the real Express app with Supertest against a real (in-memory) MongoDB, so they
 check HTTP responses and database behaviour together. Client tests render real components and
@@ -467,8 +488,9 @@ mock the API at the network level with MSW. Details, manual checks and the bug l
 - **Claude Code (Anthropic):** wrote the project scaffold (tooling, server core, client shell,
   Docker and CI), the whole API, the projects, deployments, incidents and settings pages with the
   shared UI kit, the deployment setup, and later polish (the front page, performance levels,
-  caching and the demo account guard). Each change went through a pull request with CI, and those
-  commits carry a `Co-Authored-By: Claude` trailer, so `git log` shows exactly who wrote what.
+  caching, the demo account guard and the README badge). Each change went through a pull request
+  with CI, and those commits carry a `Co-Authored-By: Claude` trailer, so `git log` shows exactly
+  who wrote what.
 
 ## License
 
