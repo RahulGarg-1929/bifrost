@@ -12,9 +12,35 @@ how often you break things, compared with the previous period.
 Render's free plan, so the first request after a quiet spell can take up to a minute while the
 service wakes up.
 
-Bifrost also measures itself: after CI passes on `main`, Render deploys the new commit and the
-[Report deployment](.github/workflows/report-deploy.yml) workflow sends it to the live app's
-ingest API, like any other team's pipeline would.
+![Bifrost dashboard: Checkout API, production, last 30 days](docs/screenshots/dashboard.png)
+
+### Highlights
+
+- **All five DORA metrics, rated.** Deployment frequency, lead time, change fail rate, recovery
+  time and rework rate over 30 or 90 days, compared with the period before. Each rated metric gets
+  an Elite, High, Medium or Low level against the DORA 2024 benchmarks, and the weakest one is
+  flagged as the thing to focus on next.
+- **One step in any CI pipeline.** Deployments arrive through a per-project API key (stored only
+  as a hash), and each one has an `externalId`, so a retried CI job never counts a deploy twice.
+- **Bifrost measures itself.** After CI passes on `main`, Render deploys the new commit and the
+  [Report deployment](.github/workflows/report-deploy.yml) workflow sends it to the live app's
+  ingest API, like any other team's pipeline would.
+- **Shipped like a production service.** Deploys only after CI is green, a `/readyz` health check
+  that pings the database, a non-root Docker image, and hashed assets cached for a year.
+- **374 tests** across the shared package, the API (against a real in-memory MongoDB) and the
+  React client, run with lint, format check and a Docker smoke test on every push.
+- **Built partly with Frigga's Code0.** The login and the dashboard were built with Code0; five
+  activities are documented in [docs/CODE0.md](docs/CODE0.md).
+
+<details>
+<summary>More screenshots</summary>
+
+![The front page](docs/screenshots/landing.png)
+![The deployments list](docs/screenshots/deployments.png)
+![The incidents list](docs/screenshots/incidents.png)
+![The dashboard on a phone](docs/screenshots/mobile-dashboard.png)
+
+</details>
 
 ## The problem
 
@@ -75,6 +101,10 @@ is steady but slipping a little, and has an incident open right now. The data co
 random generator, so it looks the same on every run. Seeding only ever deletes projects owned by
 the demo account, so it is safe to run against a shared database.
 
+Because everyone on the live site shares this account, it can add data but cannot rename or delete
+projects or delete deployments and incidents (the API answers 403), and the app shows a banner
+saying so. Create your own account to try everything.
+
 ### Scripts
 
 | Command                | What it does                                      |
@@ -124,7 +154,8 @@ and indexes.
 
 ```text
 bifrost/
-├── .github/workflows/ci.yml   lint, tests, build, Docker smoke test
+├── .github/workflows/         CI, self-reported deploys, keep-warm ping
+├── render.yaml                Render Blueprint for production
 ├── Dockerfile                 multi-stage: build client, run server as non-root
 ├── docker-compose.yml         MongoDB + app, one command
 ├── shared/src/                constants and Zod schemas used by server and client
@@ -134,17 +165,20 @@ bifrost/
 │   │   ├── server.js          DB connection, listen, graceful shutdown
 │   │   ├── config/env.js      environment validated at boot
 │   │   ├── db/connect.js      MongoDB connection and ping
-│   │   ├── lib/               AppError, logger
-│   │   ├── middleware/        validate, errorHandler, notFound
-│   │   ├── modules/           one folder per feature (health so far)
+│   │   ├── lib/               AppError, logger, slugify
+│   │   ├── middleware/        validate, auth, API keys, rate limits, demo guard, errors
+│   │   ├── modules/           one folder per feature: auth, projects, apiKeys,
+│   │   │                      deployments, ingest, incidents, metrics, health
+│   │   ├── scripts/seed.js    demo account with 180 days of history
 │   │   └── routes.js          /api/v1 router
 │   └── tests/                 Supertest + in-memory MongoDB
 ├── client/src/
-│   ├── api/                   apiFetch, query client, query hooks
-│   ├── components/            Layout, ErrorBoundary, ApiStatus
-│   ├── pages/                 route components
+│   ├── api/                   apiFetch, query client, one hook file per resource
+│   ├── components/            Layout, ApiStatus, Pagination, ui/ (shared UI kit)
+│   ├── pages/                 home, auth, projects, deployments, incidents,
+│   │                          dashboard, settings
 │   └── test/                  MSW server, render helper
-└── docs/                      CODE0.md, TESTING.md
+└── docs/                      CODE0.md, TESTING.md, screenshots
 ```
 
 ## API
@@ -267,6 +301,21 @@ trend. `series` has one `{ date, deployments, failed }` entry per day for the ch
 Medians, not averages, so one very slow change does not hide what is typical. A metric with
 nothing to measure is `null`, not `0`: "no data" and "zero" mean different things.
 
+**Performance levels.** The dashboard rates each metric against the clusters in the DORA 2024
+report. The report gives a typical value per cluster rather than exact cut-offs, so
+`shared/src/doraLevels.js` puts those values in order and joins them up, giving every number
+exactly one level:
+
+| Metric                          | Elite      | High        | Medium      | Low             |
+| ------------------------------- | ---------- | ----------- | ----------- | --------------- |
+| Deployment frequency            | daily+     | weekly+     | monthly+    | less often      |
+| Change lead time                | < 1 day    | < 1 week    | < 1 month   | 1 month or more |
+| Change fail rate                | 5% or less | 10% or less | 20% or less | above 20%       |
+| Failed deployment recovery time | < 1 hour   | < 1 day     | < 1 week    | 1 week or more  |
+
+The overall level is the weakest rated metric, shown as the one to focus on next. Rework rate is
+newer and the report gives no levels for it, so it is not rated.
+
 ### Reporting deployments from CI
 
 | Method | Path                         | Auth                            | Success                                                              |
@@ -361,6 +410,8 @@ npm test -w server       # API tests against an in-memory MongoDB
 npm test -w client       # React tests with a mocked network
 ```
 
+374 tests: 77 in the shared package, 178 for the API and 119 for the client.
+
 Server tests drive the real Express app with Supertest against a real (in-memory) MongoDB, so they
 check HTTP responses and database behaviour together. Client tests render real components and
 mock the API at the network level with MSW. Details, manual checks and the bug log are in
@@ -378,6 +429,12 @@ mock the API at the network level with MSW. Details, manual checks and the bug l
   there are no try/catch blocks or `asyncHandler` wrappers in controllers.
 - **Real database in tests.** An in-memory MongoDB pinned to 8.0 (the Atlas version) catches
   index and query mistakes that mocks would hide.
+- **Free hosting, kept warm.** Render's free plan sleeps after 15 idle minutes, so
+  `keep-warm.yml` pings `/healthz` every 10 minutes (the trade-offs are written in the file).
+  Hashed assets are cached for a year and everything else is revalidated, so a deploy is visible
+  at once.
+- **A shared demo account that stays intact.** Visitors can explore and add data, but destructive
+  actions are refused on the server, not just hidden in the UI.
 
 ## Known limitations
 
@@ -404,11 +461,14 @@ mock the API at the network level with MSW. Details, manual checks and the bug l
 
 ## AI-assisted development
 
-- **Code0:** how I used Frigga's Code0 VS Code extension, what I verified and what I changed is
-  documented in [docs/CODE0.md](docs/CODE0.md).
-- **Scaffold:** the initial project foundation (tooling, server core, client shell, Docker and CI)
-  was generated with Claude Code (Anthropic). Those commits carry a `Co-Authored-By: Claude`
-  trailer.
+- **Code0:** I built the login and the metrics dashboard with Frigga's Code0 VS Code extension,
+  and used it to study the request flow and the metrics code. What I asked, what I verified and
+  what I changed is documented in [docs/CODE0.md](docs/CODE0.md).
+- **Claude Code (Anthropic):** wrote the project scaffold (tooling, server core, client shell,
+  Docker and CI), the whole API, the projects, deployments, incidents and settings pages with the
+  shared UI kit, the deployment setup, and later polish (the front page, performance levels,
+  caching and the demo account guard). Each change went through a pull request with CI, and those
+  commits carry a `Co-Authored-By: Claude` trailer, so `git log` shows exactly who wrote what.
 
 ## License
 
