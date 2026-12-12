@@ -1,7 +1,15 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { Alert, Button, SelectField, TextField } from './index.js';
+import {
+  Alert,
+  Button,
+  SelectField,
+  TextField,
+  ToastProvider,
+  Tooltip,
+  useToast,
+} from './index.js';
 
 describe('Button', () => {
   it('does not submit a form unless asked to', async () => {
@@ -99,5 +107,54 @@ describe('Alert', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Could not save');
     expect(screen.getByRole('status')).toHaveTextContent('Saved');
+  });
+});
+
+describe('Tooltip', () => {
+  it('describes its control, so screen readers hear the label too', () => {
+    render(
+      <Tooltip content="Log out">
+        <Button aria-label="Log out">x</Button>
+      </Tooltip>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Log out' })).toHaveAccessibleDescription('Log out');
+  });
+});
+
+describe('Toast', () => {
+  function SaveButton() {
+    const toast = useToast();
+    return <Button onClick={() => toast.show('Project created')}>Save</Button>;
+  }
+
+  it('reports an action in a polite live region, then goes away by itself', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    render(
+      <ToastProvider>
+        <SaveButton />
+      </ToastProvider>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const region = screen.getByRole('region', { name: 'Notifications' });
+    expect(region).toHaveAttribute('aria-live', 'polite');
+    expect(region).toHaveTextContent('Project created');
+
+    act(() => vi.advanceTimersByTime(5000));
+    expect(region).not.toHaveTextContent('Project created');
+    vi.useRealTimers();
+  });
+
+  it('can be dismissed by hand', async () => {
+    render(
+      <ToastProvider>
+        <SaveButton />
+      </ToastProvider>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByText('Project created')).toBeNull();
   });
 });

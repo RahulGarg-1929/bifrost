@@ -61,12 +61,66 @@
 
   /* Bars in charts that are not a level or a status: successful deployments. */
   --color-series: oklch(0.62 0.06 258);
+
+  /* The app frame (sidebar, top bar) sits a step below the page, so content reads as raised. */
+  --color-frame: oklch(0.165 0.038 264);
+
+  /*
+   * Depth without glow: a one-pixel top highlight (light catching the panel's edge) and a
+   * short, dark shadow. Popovers lift further than cards.
+   */
+  --shadow-card: inset 0 1px 0 0 oklch(1 0 0 / 0.045), 0 1px 2px 0 oklch(0.05 0.03 264 / 0.5);
+  --shadow-raised:
+    inset 0 1px 0 0 oklch(1 0 0 / 0.06), 0 8px 24px -6px oklch(0.05 0.03 264 / 0.7),
+    0 2px 6px -2px oklch(0.05 0.03 264 / 0.6);
+
+  /* Motion: quick, and decelerating, so things arrive rather than bounce. */
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --animate-enter: enter 180ms var(--ease-out-quart) both;
+  --animate-toast: toast-in 220ms var(--ease-out-quart) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 150% 0;
+    }
+    to {
+      background-position: -50% 0;
+    }
+  }
 }
 
 @layer base {
   :root {
     /* Native controls (select menus, date pickers, scrollbars) draw in their dark style. */
     color-scheme: dark;
+  }
+
+  body {
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Everyone who asked their system for less motion gets none. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 
   ::selection {
@@ -91,4 +145,19 @@
     var(--color-level-high) 50% 75%,
     var(--color-level-elite) 75% 100%
   );
+}
+
+/* A loading placeholder: a slow band of light passing over the shape of what will load. */
+@utility skeleton {
+  border-radius: var(--radius-md);
+  background-color: var(--color-subtle);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    oklch(1 0 0 / 0.05) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: var(--animate-shimmer);
 }

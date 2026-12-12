@@ -14,7 +14,7 @@ export function Alert({ tone = 'info', title, className, children }) {
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      className={cx('rounded-md border px-4 py-3 text-sm', TONES[tone], className)}
+      className={cx('animate-enter rounded-lg border px-4 py-3 text-sm', TONES[tone], className)}
     >
       {title && <p className="font-medium">{title}</p>}
       {children && <div className={cx(title && 'mt-1')}>{children}</div>}

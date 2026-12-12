@@ -3,22 +3,25 @@ import { cx } from './cx.js';
 
 const VARIANTS = {
   // Near-white on the dark page: the one bright control on screen.
-  primary: 'bg-primary text-canvas hover:bg-primary-hover focus-visible:outline-link',
+  primary:
+    'bg-primary text-canvas shadow-[inset_0_-1px_0_0_oklch(0_0_0/0.12)] hover:bg-primary-hover focus-visible:outline-link',
   secondary:
-    'border border-line-strong bg-surface text-fg-secondary hover:bg-muted hover:text-fg focus-visible:outline-link',
+    'border border-line-strong bg-subtle text-fg-secondary shadow-card hover:border-fg-faint/60 hover:bg-muted hover:text-fg focus-visible:outline-link',
   danger: 'bg-bad text-canvas hover:bg-bad/85 focus-visible:outline-bad',
   ghost: 'text-fg-muted hover:bg-muted hover:text-fg focus-visible:outline-link',
 };
 
 const SIZES = {
-  sm: 'h-8 px-3 text-[13px]',
-  md: 'h-9 px-3.5 text-sm',
+  sm: 'h-8 px-3 text-[13px] [&_svg]:size-3.5',
+  md: 'h-9 px-3.5 text-sm [&_svg]:size-4',
+  icon: 'size-8 [&_svg]:size-4',
 };
 
 /**
  * The one button style for the app.
  * - `type` defaults to "button", so a button inside a form never submits it by accident.
  * - `isLoading` disables the button and shows a spinner, so a slow request cannot be sent twice.
+ * - `size="icon"` is a square button for a lone icon; give it an aria-label.
  */
 export function Button({
   variant = 'primary',
@@ -36,7 +39,9 @@ export function Button({
       disabled={disabled || isLoading}
       aria-busy={isLoading || undefined}
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition-colors',
+        'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap select-none',
+        // A short press-in on click, so the button answers the hand before the network does.
+        'transition-[background-color,border-color,color,transform] duration-150 ease-out active:translate-y-px',
         'focus-visible:outline-2 focus-visible:outline-offset-2',
         'disabled:cursor-not-allowed disabled:opacity-60',
         VARIANTS[variant],

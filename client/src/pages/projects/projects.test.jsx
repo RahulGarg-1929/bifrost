@@ -29,7 +29,11 @@ describe('Projects page', () => {
     server.use(listProjects([checkout]));
     renderWithProviders(<App />, { route: '/projects' });
 
-    const link = await screen.findByRole('link', { name: /Checkout API/ });
+    // The sidebar links to the project too; this test is about the card on the page.
+    await screen.findByRole('heading', { name: 'Projects' });
+    const link = await within(screen.getByRole('main')).findByRole('link', {
+      name: /Checkout API/,
+    });
     expect(link).toHaveAttribute('href', `/projects/${checkout.id}`);
     expect(within(link).getByText('checkout-api')).toBeInTheDocument();
     const environments = within(link).getByRole('list', { name: 'Environments' });

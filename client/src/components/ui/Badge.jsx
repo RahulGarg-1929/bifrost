@@ -9,16 +9,18 @@ const TONES = {
   slate: 'bg-muted text-fg-secondary ring-line-strong',
 };
 
-// A small coloured label for a status, severity or flag.
-export function Badge({ tone = 'slate', className, children }) {
+// A small coloured label for a status, severity or flag. `dot` adds a status dot before the
+// word; the word itself always carries the meaning, so colour is never the only signal.
+export function Badge({ tone = 'slate', dot = false, className, children }) {
   return (
     <span
       className={cx(
-        'inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset',
+        'inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset',
         TONES[tone],
         className,
       )}
     >
+      {dot && <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />}
       {children}
     </span>
   );
