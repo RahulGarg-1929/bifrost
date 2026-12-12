@@ -62,7 +62,7 @@ function AuthenticatedLayout({ location, logout, onLogout }) {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col">
       {/* Lets keyboard users jump past the header; it only shows when focused. */}
       <a
         href="#main"
@@ -91,7 +91,7 @@ function AuthenticatedLayout({ location, logout, onLogout }) {
           and renaming are switched off so the demo stays intact.
         </p>
       )}
-      <main id="main" className="mx-auto max-w-6xl px-4 py-8">
+      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
         {logout.error && (
           <Alert tone="error" title="Could not log out" className="mb-4">
             {logout.error.message}
@@ -99,7 +99,7 @@ function AuthenticatedLayout({ location, logout, onLogout }) {
         )}
         <Outlet />
       </main>
-      <footer className="mx-auto max-w-6xl px-4 pb-8">
+      <footer className="mx-auto w-full max-w-6xl px-4 pb-8">
         <ApiStatus />
       </footer>
     </div>
