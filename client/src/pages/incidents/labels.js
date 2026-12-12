@@ -8,6 +8,9 @@ export const SEVERITY_LABELS = {
 };
 export const SEVERITY_TONES = { sev1: 'red', sev2: 'orange', sev3: 'amber', sev4: 'slate' };
 
+// Columns in the incidents table, for rows that span all of them.
+export const INCIDENT_COLUMNS = 6;
+
 export const SEVERITY_OPTIONS = INCIDENT_SEVERITIES.map((severity) => ({
   value: severity,
   label: SEVERITY_LABELS[severity],

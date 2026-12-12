@@ -1,13 +1,13 @@
+import { ChevronDown, CircleCheck } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useDeployment } from '../../api/deployments.js';
 import { useDeleteIncident, useUpdateIncident } from '../../api/incidents.js';
-import { Alert, Badge, Button } from '../../components/ui/index.js';
-import { formatDateTime, formatDuration, shortSha } from '../../lib/format.js';
+import { Alert, Badge, Button, StatusDot, Td, useToast } from '../../components/ui/index.js';
+import { cx } from '../../components/ui/cx.js';
+import { formatDateTime, formatDuration, formatTime, shortSha } from '../../lib/format.js';
 import { STATUS_LABELS } from '../deployments/labels.js';
 import { DeploymentPicker } from './DeploymentPicker.jsx';
-import { SEVERITY_LABELS, SEVERITY_TONES } from './labels.js';
-
-const COLUMNS = 6;
+import { INCIDENT_COLUMNS, SEVERITY_LABELS, SEVERITY_TONES } from './labels.js';
 
 /** One incident in the table, with a details panel that opens underneath it. */
 export function IncidentRow({ projectId, incident }) {
@@ -17,23 +17,44 @@ export function IncidentRow({ projectId, incident }) {
 
   return (
     <>
-      <tr className="border-t border-line-subtle">
-        <td className="py-3 pr-4 whitespace-nowrap">{formatDateTime(incident.startedAt)}</td>
-        <td className="py-3 pr-4 font-medium text-fg">{incident.title}</td>
-        <td className="py-3 pr-4">
+      <tr
+        className={cx(
+          'border-t border-line-subtle transition-colors hover:bg-subtle/50',
+          isOpen && 'bg-subtle/50',
+        )}
+      >
+        <Td className="whitespace-nowrap">
+          <time
+            dateTime={incident.startedAt}
+            title={formatDateTime(incident.startedAt)}
+            className="text-fg-secondary"
+          >
+            {formatTime(incident.startedAt)}
+          </time>
+        </Td>
+        <Td className="min-w-48 font-medium text-fg">{incident.title}</Td>
+        <Td>
           <Badge tone={SEVERITY_TONES[incident.severity]}>{incident.severity.toUpperCase()}</Badge>
-        </td>
-        <td className="py-3 pr-4">{incident.environment}</td>
-        <td className="py-3 pr-4 whitespace-nowrap">
+        </Td>
+        <Td className="hidden md:table-cell">
+          <span className="rounded-md border border-line px-1.5 py-0.5 font-mono text-[11px] text-fg-subtle">
+            {incident.environment}
+          </span>
+        </Td>
+        <Td className="whitespace-nowrap">
           {isResolved ? (
-            <span className="text-fg-muted">
+            <span className="flex items-center gap-1.5 text-fg-subtle">
+              <CircleCheck aria-hidden="true" className="size-3.5 text-ok" />
               Resolved after {formatDuration(incident.durationSeconds)}
             </span>
           ) : (
-            <Badge tone="red">Open</Badge>
+            <span className="flex items-center gap-2 font-medium text-bad">
+              <StatusDot tone="bad" pulse />
+              Open
+            </span>
           )}
-        </td>
-        <td className="py-3 text-right">
+        </Td>
+        <Td className="text-right">
           <Button
             variant="ghost"
             size="sm"
@@ -42,12 +63,16 @@ export function IncidentRow({ projectId, incident }) {
             onClick={() => setIsOpen((open) => !open)}
           >
             {isOpen ? 'Close' : 'Details'}
+            <ChevronDown
+              aria-hidden="true"
+              className={cx('transition-transform duration-200', isOpen && 'rotate-180')}
+            />
           </Button>
-        </td>
+        </Td>
       </tr>
       {isOpen && (
         <tr id={detailsId}>
-          <td colSpan={COLUMNS} className="bg-subtle px-4 py-4">
+          <td colSpan={INCIDENT_COLUMNS} className="animate-enter bg-subtle/50 px-5 pt-2 pb-5">
             <IncidentDetails projectId={projectId} incident={incident} />
           </td>
         </tr>
@@ -63,7 +88,13 @@ function IncidentDetails({ projectId, incident }) {
   const error = updateIncident.error ?? deleteIncident.error;
   const isResolved = incident.status === 'resolved';
 
-  const update = (changes) => updateIncident.mutate({ id: incident.id, changes });
+  const toast = useToast();
+
+  const update = (changes) =>
+    updateIncident.mutate(
+      { id: incident.id, changes },
+      { onSuccess: () => toast.show('Incident updated') },
+    );
 
   return (
     <div className="grid gap-6 md:grid-cols-2">
@@ -129,7 +160,11 @@ function IncidentDetails({ projectId, incident }) {
               variant="danger"
               size="sm"
               isLoading={deleteIncident.isPending}
-              onClick={() => deleteIncident.mutate(incident.id)}
+              onClick={() =>
+                deleteIncident.mutate(incident.id, {
+                  onSuccess: () => toast.show('Incident deleted'),
+                })
+              }
             >
               Yes, delete
             </Button>

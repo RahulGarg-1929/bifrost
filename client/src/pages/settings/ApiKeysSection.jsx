@@ -3,7 +3,15 @@ import { useState } from 'react';
 import { useApiKeys, useCreateApiKey, useRevokeApiKey } from '../../api/apiKeys.js';
 import { fieldErrors, validationErrors } from '../../api/errors.js';
 import { CopyButton } from '../../components/CopyButton.jsx';
-import { Alert, Badge, Button, Card, Spinner, TextField } from '../../components/ui/index.js';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Spinner,
+  TextField,
+  useToast,
+} from '../../components/ui/index.js';
 import { formatDateTime } from '../../lib/format.js';
 
 /** The project's API keys: create one (shown once), see when each was last used, revoke. */
@@ -131,6 +139,7 @@ function CreateKeyForm({ projectId }) {
 
 function KeyRow({ projectId, apiKey }) {
   const revokeKey = useRevokeApiKey(projectId);
+  const toast = useToast();
   const [isConfirming, setIsConfirming] = useState(false);
   const isRevoked = Boolean(apiKey.revokedAt);
 
@@ -156,7 +165,9 @@ function KeyRow({ projectId, apiKey }) {
               variant="danger"
               size="sm"
               isLoading={revokeKey.isPending}
-              onClick={() => revokeKey.mutate(apiKey.id)}
+              onClick={() =>
+                revokeKey.mutate(apiKey.id, { onSuccess: () => toast.show('API key revoked') })
+              }
             >
               Yes, revoke
             </Button>

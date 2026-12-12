@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
@@ -44,6 +44,9 @@ function mockProject() {
   );
 }
 
+const deploymentRows = async () =>
+  (await screen.findAllByRole('row')).filter((row) => within(row).queryAllByRole('cell').length);
+
 describe('Deployments page', () => {
   it('lists deployments with status, short commit and lead time', async () => {
     mockProject();
@@ -66,16 +69,18 @@ describe('Deployments page', () => {
     );
     renderWithProviders(<App />, { route });
 
-    const rows = await screen.findAllByRole('row');
-    // Header row plus two deployments.
-    expect(rows).toHaveLength(3);
-    expect(within(rows[1]).getByText('Success')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('a1b2c3d')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('3h 20m')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('CI')).toBeInTheDocument();
-    expect(within(rows[2]).getByText('Rolled back')).toBeInTheDocument();
-    expect(within(rows[2]).getByText('Hotfix')).toBeInTheDocument();
-    expect(within(rows[2]).getByText('Manual')).toBeInTheDocument();
+    // Rows with cells are deployments; the others are the header and day headings.
+    await screen.findByText('a1b2c3d');
+    const rows = await deploymentRows();
+    expect(rows).toHaveLength(2);
+    expect(screen.getAllByRole('columnheader', { name: /\w{3}, / })).toHaveLength(1);
+    expect(within(rows[0]).getByText('Success')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('a1b2c3d')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('3h 20m')).toBeInTheDocument();
+    expect(within(rows[0]).getByText('CI')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('Rolled back')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('Hotfix')).toBeInTheDocument();
+    expect(within(rows[1]).getByText('Manual')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Deployments' })).toHaveAttribute(
       'aria-current',
       'page',
@@ -155,7 +160,7 @@ describe('Recording a deployment', () => {
     await userEvent.click(within(form).getByLabelText('Hotfix'));
     await userEvent.click(within(form).getByRole('button', { name: 'Record deployment' }));
 
-    expect(await screen.findAllByRole('row')).toHaveLength(2);
+    await waitFor(async () => expect(await deploymentRows()).toHaveLength(1));
     expect(sent).toEqual({
       environment: 'production',
       status: 'failed',

@@ -1,10 +1,21 @@
-import { useState } from 'react';
+import { Plus, Rocket } from 'lucide-react';
+import { Fragment, useState } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router';
 import { useDeployments } from '../../api/deployments.js';
 import { Pagination } from '../../components/Pagination.jsx';
-import { Alert, Button, Card, SelectField, Spinner } from '../../components/ui/index.js';
+import {
+  Alert,
+  Button,
+  Card,
+  DayRow,
+  SelectField,
+  SkeletonRows,
+  TableShell,
+  Th,
+} from '../../components/ui/index.js';
+import { localDay } from '../../lib/format.js';
 import { DeploymentRow } from './DeploymentRow.jsx';
-import { STATUS_OPTIONS } from './labels.js';
+import { DEPLOYMENT_COLUMNS, STATUS_OPTIONS } from './labels.js';
 import { RecordDeploymentForm } from './RecordDeploymentForm.jsx';
 
 const PAGE_SIZE = 20;
@@ -46,14 +57,19 @@ export function DeploymentsPage() {
         <h2 id="deployments-heading" className="text-lg font-semibold">
           Deployments
         </h2>
-        {!isRecording && <Button onClick={() => setIsRecording(true)}>Record deployment</Button>}
+        {!isRecording && (
+          <Button onClick={() => setIsRecording(true)}>
+            <Plus aria-hidden="true" />
+            Record deployment
+          </Button>
+        )}
       </div>
 
       {isRecording && (
         <RecordDeploymentForm project={project} onDone={() => setIsRecording(false)} />
       )}
 
-      <div className="mb-4 flex flex-wrap gap-4">
+      <div className="mb-4 grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
         <SelectField
           label="Environment"
           value={filters.environment}
@@ -62,22 +78,26 @@ export function DeploymentsPage() {
             ...project.environments.map((env) => ({ value: env, label: env })),
           ]}
           onChange={(event) => updateParams({ environment: event.target.value, page: 1 })}
-          className="w-48"
+          className="sm:w-44"
         />
         <SelectField
           label="Status"
           value={filters.status}
           options={[{ value: '', label: 'All statuses' }, ...STATUS_OPTIONS]}
           onChange={(event) => updateParams({ status: event.target.value, page: 1 })}
-          className="w-48"
+          className="sm:w-44"
         />
+        {isFiltered && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mb-0.5"
+            onClick={() => updateParams({ environment: '', status: '', page: 1 })}
+          >
+            Clear filters
+          </Button>
+        )}
       </div>
-
-      {isPending && (
-        <p role="status" className="flex items-center gap-2 text-sm text-fg-muted">
-          <Spinner /> Loading deployments...
-        </p>
-      )}
 
       {error && (
         <Alert tone="error" title="Could not load deployments">
@@ -86,11 +106,14 @@ export function DeploymentsPage() {
       )}
 
       {data && deployments.length === 0 && (
-        <Card className="text-center">
-          <h3 className="font-semibold">
+        <Card className="flex flex-col items-center px-6 py-12 text-center">
+          <span className="grid size-11 place-items-center rounded-xl border border-line-strong bg-subtle text-fg-muted shadow-card">
+            <Rocket aria-hidden="true" className="size-5" />
+          </span>
+          <h3 className="mt-4 font-semibold text-fg">
             {isFiltered ? 'No deployments match these filters' : 'No deployments yet'}
           </h3>
-          <p className="mt-1 text-sm text-fg-muted">
+          <p className="mt-1 max-w-sm text-sm text-fg-subtle">
             {isFiltered
               ? 'Try another environment or status.'
               : 'Report them from CI with an API key from Settings, or record one by hand.'}
@@ -98,41 +121,43 @@ export function DeploymentsPage() {
         </Card>
       )}
 
-      {deployments.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-line bg-surface px-4">
-          <table className={`w-full text-left text-sm ${isPlaceholderData ? 'opacity-60' : ''}`}>
-            <thead className="text-xs text-fg-subtle">
-              <tr>
-                <th scope="col" className="py-3 pr-4 font-medium">
-                  Deployed
-                </th>
-                <th scope="col" className="py-3 pr-4 font-medium">
-                  Environment
-                </th>
-                <th scope="col" className="py-3 pr-4 font-medium">
-                  Status
-                </th>
-                <th scope="col" className="py-3 pr-4 font-medium">
-                  Commit
-                </th>
-                <th scope="col" className="py-3 pr-4 font-medium">
-                  Lead time
-                </th>
-                <th scope="col" className="py-3 pr-4 font-medium">
-                  Source
-                </th>
-                <th scope="col" className="py-3 font-medium">
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {deployments.map((deployment) => (
-                <DeploymentRow key={deployment.id} projectId={project.id} deployment={deployment} />
-              ))}
-            </tbody>
-          </table>
-        </div>
+      {(isPending || deployments.length > 0) && (
+        <TableShell label="Deployments" isStale={isPlaceholderData}>
+          <thead>
+            <tr>
+              <Th>Status</Th>
+              <Th>Commit</Th>
+              <Th className="hidden sm:table-cell">Environment</Th>
+              <Th>Deployed</Th>
+              <Th className="hidden md:table-cell">Lead time</Th>
+              <Th className="hidden lg:table-cell">Source</Th>
+              <Th>
+                <span className="sr-only">Actions</span>
+              </Th>
+            </tr>
+          </thead>
+          <tbody>
+            {isPending ? (
+              <SkeletonRows columns={DEPLOYMENT_COLUMNS} />
+            ) : (
+              deployments.map((deployment, index) => (
+                <Fragment key={deployment.id}>
+                  {/* Newest first, so a new day starts whenever the date changes. */}
+                  {localDay(deployment.deployedAt) !==
+                    localDay(deployments[index - 1]?.deployedAt ?? 0) && (
+                    <DayRow date={deployment.deployedAt} columns={DEPLOYMENT_COLUMNS} />
+                  )}
+                  <DeploymentRow projectId={project.id} deployment={deployment} />
+                </Fragment>
+              ))
+            )}
+          </tbody>
+        </TableShell>
+      )}
+      {isPending && (
+        <p role="status" className="sr-only">
+          Loading deployments...
+        </p>
       )}
 
       <Pagination
