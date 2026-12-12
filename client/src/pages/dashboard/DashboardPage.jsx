@@ -116,7 +116,7 @@ export function DashboardPage() {
       {data && (
         <div
           aria-busy={isPlaceholderData || undefined}
-          className={cx('space-y-6', isPlaceholderData && 'opacity-60')}
+          className={cx('flex flex-col gap-6', isPlaceholderData && 'opacity-60')}
         >
           {isEmpty ? (
             <Card className="text-center">
@@ -131,7 +131,13 @@ export function DashboardPage() {
             </Card>
           ) : (
             <>
-              <PerformanceSummary metrics={data.metrics} days={data.days} trend={data.trend} />
+              <PerformanceSummary
+                metrics={data.metrics}
+                previous={data.previous}
+                days={data.days}
+                trend={data.trend}
+                timeline={data.timeline}
+              />
               <InsightsPanel insights={data.insights} />
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 xl:grid-cols-5 xl:gap-y-0">
                 {METRIC_CARDS.map((card, index) => (
