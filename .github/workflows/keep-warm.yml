@@ -1,0 +1,30 @@
+# Render's free plan stops an instance after 15 minutes without traffic, and the next visitor
+# then waits about a minute for it to start again. That is a poor first impression for
+# anyone opening the live demo, so this pings the liveness check every 10 minutes.
+#
+# Trade-offs, on purpose:
+# - One always-on free instance uses about 744 of the 750 free instance hours a month.
+# - GitHub may run scheduled jobs late at busy times, so this narrows cold starts rather
+#   than ruling them out. A paid instance is the real fix.
+# - /healthz does not touch MongoDB, so the pings cost the database nothing.
+# Uses the same BIFROST_URL repository variable as report-deploy.yml; skipped without it.
+name: Keep the demo warm
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    if: vars.BIFROST_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping /healthz
+        env:
+          BIFROST_URL: ${{ vars.BIFROST_URL }}
+        # A cold start can take a minute or more, hence the long timeout and the retries.
+        run: curl -fsS --max-time 120 --retry 3 --retry-delay 10 "$BIFROST_URL/healthz"
