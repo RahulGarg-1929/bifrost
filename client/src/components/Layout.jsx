@@ -77,7 +77,7 @@ function AuthenticatedLayout({ location, logout, onLogout }) {
 
       <div className="flex min-h-screen flex-col">
         {isDemo && (
-          <p className="flex items-center justify-center gap-2 border-b border-line-subtle bg-frame px-4 py-2 text-center text-[13px] text-fg-subtle">
+          <p className="flex items-center gap-2 border-b border-line-subtle bg-frame px-4 py-2 text-[13px] text-fg-subtle sm:justify-center sm:text-center">
             <Info aria-hidden="true" className="size-3.5 shrink-0 text-link" />
             <span>
               You are in the shared demo account. Deleting and renaming are off so it stays intact;

@@ -23,6 +23,29 @@ export function formatDuration(seconds) {
   return hours % 24 ? `${days}d ${hours % 24}h` : `${days}d`;
 }
 
+const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+const RELATIVE_STEPS = [
+  ['year', 365 * 24 * 3600],
+  ['month', 30 * 24 * 3600],
+  ['week', 7 * 24 * 3600],
+  ['day', 24 * 3600],
+  ['hour', 3600],
+  ['minute', 60],
+];
+
+/**
+ * How long ago a moment was, in the reader's language: "3 hours ago", "yesterday". Under a
+ * minute is "just now"; the exact time goes in a tooltip next to it.
+ */
+export function formatRelative(value, now = Date.now()) {
+  if (!value) return '';
+  const seconds = Math.round((new Date(value).getTime() - now) / 1000);
+  for (const [unit, size] of RELATIVE_STEPS) {
+    if (Math.abs(seconds) >= size) return relative.format(Math.round(seconds / size), unit);
+  }
+  return 'just now';
+}
+
 /** The first 7 characters of a commit SHA, as Git shows it. */
 export function shortSha(sha) {
   return sha ? sha.slice(0, 7) : '';

@@ -7,7 +7,7 @@ import { apiKeysRouter } from '../apiKeys/apiKeys.routes.js';
 import { deploymentsRouter } from '../deployments/deployments.routes.js';
 import { incidentsRouter } from '../incidents/incidents.routes.js';
 import { metricsRouter } from '../metrics/metrics.routes.js';
-import { create, list, remove, show, update } from './projects.controller.js';
+import { create, list, overview, remove, show, update } from './projects.controller.js';
 import { loadProject } from './loadProject.js';
 
 export const projectsRouter = Router();
@@ -16,6 +16,8 @@ export const projectsRouter = Router();
 projectsRouter.use(requireUser);
 
 projectsRouter.get('/', list);
+// Before /:projectId, so "overview" is never read as a project id.
+projectsRouter.get('/overview', overview);
 projectsRouter.post('/', validate({ body: createProjectSchema }), create);
 
 // Routes for one project. mergeParams lets this router (and the ones nested inside it)

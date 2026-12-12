@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDuration, localInputToIso, shortSha } from './format.js';
+import { formatDuration, formatRelative, localInputToIso, shortSha } from './format.js';
 
 describe('formatDuration', () => {
   it.each([
@@ -14,6 +14,21 @@ describe('formatDuration', () => {
     [2 * 86400 + 4 * 3600 + 59 * 60, '2d 4h'],
   ])('%s seconds -> %s', (seconds, expected) => {
     expect(formatDuration(seconds)).toBe(expected);
+  });
+});
+
+describe('formatRelative', () => {
+  const now = Date.UTC(2026, 11, 12, 12, 0, 0);
+
+  it('says how long ago, in the largest whole unit', () => {
+    expect(formatRelative(new Date(now - 30 * 1000), now)).toBe('just now');
+    expect(formatRelative(new Date(now - 5 * 60 * 1000), now)).toBe('5 minutes ago');
+    expect(formatRelative(new Date(now - 3 * 3600 * 1000), now)).toBe('3 hours ago');
+    expect(formatRelative(new Date(now - 26 * 3600 * 1000), now)).toBe('yesterday');
+  });
+
+  it('gives an empty string for no date', () => {
+    expect(formatRelative(null, now)).toBe('');
   });
 });
 

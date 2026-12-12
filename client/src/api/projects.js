@@ -4,6 +4,7 @@ import { apiFetch } from './client.js';
 export const projectKeys = {
   all: ['projects'],
   list: () => [...projectKeys.all, 'list'],
+  overview: () => [...projectKeys.all, 'overview'],
   detail: (projectId) => [...projectKeys.all, 'detail', projectId],
 };
 
@@ -11,6 +12,15 @@ export function useProjects() {
   return useQuery({
     queryKey: projectKeys.list(),
     queryFn: ({ signal }) => apiFetch('/api/v1/projects', { signal }).then((res) => res.data),
+  });
+}
+
+// Level, recent deployments and open incidents for every project, for the projects page.
+export function useProjectsOverview() {
+  return useQuery({
+    queryKey: projectKeys.overview(),
+    queryFn: ({ signal }) =>
+      apiFetch('/api/v1/projects/overview', { signal }).then((res) => res.data),
   });
 }
 
@@ -69,8 +79,12 @@ export function useRefreshProjectData(projectId) {
   const queryClient = useQueryClient();
   const prefix = projectKeys.detail(projectId);
   return () =>
-    queryClient.invalidateQueries({
-      predicate: ({ queryKey }) =>
-        queryKey.length > prefix.length && prefix.every((part, i) => queryKey[i] === part),
-    });
+    Promise.all([
+      queryClient.invalidateQueries({
+        predicate: ({ queryKey }) =>
+          queryKey.length > prefix.length && prefix.every((part, i) => queryKey[i] === part),
+      }),
+      // The projects page sums up every project's deployments and incidents.
+      queryClient.invalidateQueries({ queryKey: projectKeys.overview() }),
+    ]);
 }

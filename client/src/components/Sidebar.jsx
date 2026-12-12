@@ -1,7 +1,8 @@
 import { FolderKanban, LogOut, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
-import { useProjects } from '../api/projects.js';
+import { useProjects, useProjectsOverview } from '../api/projects.js';
+import { LEVEL_STYLES } from './levels.js';
 import { ApiStatus } from './ApiStatus.jsx';
 import { BrandMark } from './BrandMark.jsx';
 import { Button, Tooltip } from './ui/index.js';
@@ -119,7 +120,9 @@ export function Sidebar({ user, logout, onLogout }) {
 // its tabs, since the link matches the start of the path.
 function ProjectLinks() {
   const { data: projects } = useProjects();
+  const { data: overview } = useProjectsOverview();
   if (!projects?.length) return null;
+  const levelOf = (id) => overview?.find((entry) => entry.projectId === id)?.level;
 
   return (
     <>
@@ -131,7 +134,14 @@ function ProjectLinks() {
           <li key={project.id}>
             <NavLink to={`/projects/${project.id}`} className={navItemState}>
               <Monogram name={project.name} />
-              <span className="truncate">{project.name}</span>
+              <span className="flex-1 truncate">{project.name}</span>
+              {/* The project's DORA level as a dot; the projects page says it in words. */}
+              {levelOf(project.id) && (
+                <span
+                  aria-hidden="true"
+                  className={cx('size-1.5 rounded-full', LEVEL_STYLES[levelOf(project.id)].bg)}
+                />
+              )}
             </NavLink>
           </li>
         ))}

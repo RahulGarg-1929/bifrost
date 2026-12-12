@@ -19,6 +19,7 @@ export const handlers = [
     }),
   ),
   http.get('*/api/v1/projects', () => HttpResponse.json({ data: [] })),
+  http.get('*/api/v1/projects/overview', () => HttpResponse.json({ data: [] })),
   http.post('*/api/v1/auth/logout', () => new HttpResponse(null, { status: 204 })),
 ];
 
