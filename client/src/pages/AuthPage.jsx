@@ -195,10 +195,11 @@ function AuthForm({
 }) {
   return (
     <section className="mx-auto max-w-md px-4 py-12 sm:py-16">
-      <p className="mb-8 flex items-center justify-center gap-2 text-lg font-semibold">
+      <title>{`${title} · Bifrost`}</title>
+      <Link to="/" className="mb-8 flex items-center justify-center gap-2 text-lg font-semibold">
         <img src="/favicon.svg" alt="" className="h-7 w-7" />
         Bifrost
-      </p>
+      </Link>
       <h1 className="mb-6 text-2xl font-semibold tracking-tight text-slate-900">{title}</h1>
       <Card>
         {/* noValidate: the shared schema checks the input, so its messages show under the

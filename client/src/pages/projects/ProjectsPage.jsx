@@ -10,6 +10,7 @@ export function ProjectsPage() {
 
   return (
     <>
+      <title>Projects · Bifrost</title>
       <PageHeader
         title="Projects"
         description="Each project is one application whose delivery Bifrost measures."

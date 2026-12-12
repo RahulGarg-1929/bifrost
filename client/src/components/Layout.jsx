@@ -61,6 +61,13 @@ function AuthenticatedLayout({ location, logout, onLogout }) {
 
   return (
     <div className="min-h-screen">
+      {/* Lets keyboard users jump past the header; it only shows when focused. */}
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow"
+      >
+        Skip to main content
+      </a>
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
           <Link to="/projects" className="flex items-center gap-2 font-semibold">
@@ -75,7 +82,7 @@ function AuthenticatedLayout({ location, logout, onLogout }) {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-8">
+      <main id="main" className="mx-auto max-w-6xl px-4 py-8">
         {logout.error && (
           <Alert tone="error" title="Could not log out" className="mb-4">
             {logout.error.message}
