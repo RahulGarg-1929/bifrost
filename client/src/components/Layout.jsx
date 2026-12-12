@@ -64,7 +64,7 @@ function AuthenticatedLayout({ location, logout, onLogout }) {
   const isDemo = me.data.email === DEMO_ACCOUNT.email;
 
   return (
-    <div className="min-h-screen lg:pl-60">
+    <div className="min-h-screen lg:pt-14">
       {/* Lets keyboard users jump past the navigation; it only shows when focused. */}
       <a
         href="#main"
@@ -94,7 +94,7 @@ function AuthenticatedLayout({ location, logout, onLogout }) {
         )}
         <main
           id="main"
-          className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8"
+          className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-10 lg:py-8"
         >
           {logout.error && (
             <Alert tone="error" title="Could not log out" className="mb-4">

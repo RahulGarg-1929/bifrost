@@ -1,58 +1,63 @@
 @import 'tailwindcss';
 /* Self-hosted variable fonts, bundled by Vite: no request to a font CDN. */
-@import '@fontsource-variable/schibsted-grotesk';
+@import '@fontsource-variable/unbounded';
+@import '@fontsource-variable/instrument-sans';
 @import '@fontsource-variable/jetbrains-mono';
 
 /*
- * Bifrost's theme: "night bridge".
+ * Bifrost's theme: "aurora bridge".
  *
  * Components name what a colour is for (bg-surface, text-fg-muted, border-line), never which
  * colour it is, so the whole look lives in this one block.
  *
- * - Neutrals are a deep navy, every step tinted toward the same hue (264), from the page
- *   (canvas) up to raised controls (muted). Text runs the other way, from fg (near white) down
- *   to fg-faint, and every text step except fg-faint passes WCAG AA on surface.
- * - The interface itself stays monochrome. Colour is kept for meaning: the four DORA levels.
- *   Low, Medium, High and Elite are red, amber, green and blue, which is the rainbow's own
- *   order; Bifrost is the rainbow bridge, so the brand mark is that same scale.
+ * - The ground is a near-black ink with a faint blue cast. Surfaces step up from it in small,
+ *   even amounts; text runs the other way, from fg (warm white) down to fg-faint. Every text
+ *   step except fg-faint passes WCAG AA on surface.
+ * - Colour means something. The four DORA levels run in the rainbow's own order, Low to
+ *   Elite: red, amber, green, blue. Bifrost is the rainbow bridge, so the brand mark is that
+ *   scale, and a project's page takes the colour of its level.
+ * - Hotfixes get violet, the one colour that is not a level.
  * - Status colours reuse the level colours: ok is High's green, bad is Low's red, warn is
  *   Medium's amber. Soft backgrounds use opacity (bg-ok/10), so there are no extra tokens.
  *
- * Colours are OKLCH, so equal lightness numbers look equally light across hues.
+ * Type: Unbounded (display) for page titles and big numbers, Instrument Sans for everything
+ * else, JetBrains Mono for commits, slugs and code.
  */
 @theme {
-  --font-sans: 'Schibsted Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Unbounded Variable', 'Instrument Sans Variable', ui-sans-serif, sans-serif;
+  --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Surfaces, darkest first. */
-  --color-code: oklch(0.15 0.035 264);
-  --color-canvas: oklch(0.18 0.04 264);
-  --color-surface: oklch(0.215 0.042 264);
-  --color-subtle: oklch(0.24 0.043 264);
-  --color-muted: oklch(0.27 0.044 264);
+  --color-code: oklch(0.13 0.018 272);
+  --color-canvas: oklch(0.155 0.02 272);
+  --color-surface: oklch(0.2 0.026 272);
+  --color-subtle: oklch(0.235 0.03 272);
+  --color-muted: oklch(0.27 0.032 272);
 
   /* Lines. */
-  --color-line-subtle: oklch(0.265 0.04 264);
-  --color-line: oklch(0.315 0.04 264);
-  --color-line-strong: oklch(0.4 0.04 264);
+  --color-line-subtle: oklch(0.25 0.025 272);
+  --color-line: oklch(0.3 0.028 272);
+  --color-line-strong: oklch(0.38 0.03 272);
 
   /* Text, strongest first. */
-  --color-fg: oklch(0.965 0.008 264);
-  --color-fg-secondary: oklch(0.88 0.014 264);
-  --color-fg-muted: oklch(0.8 0.018 264);
-  --color-fg-subtle: oklch(0.72 0.025 264);
-  --color-fg-faint: oklch(0.62 0.03 264);
+  --color-fg: oklch(0.965 0.006 80);
+  --color-fg-secondary: oklch(0.88 0.012 272);
+  --color-fg-muted: oklch(0.8 0.018 272);
+  --color-fg-subtle: oklch(0.72 0.024 272);
+  --color-fg-faint: oklch(0.6 0.028 272);
 
   /* The primary action is the brightest thing on screen, not a brand colour. */
-  --color-primary: oklch(0.965 0.008 264);
-  --color-primary-hover: oklch(0.86 0.014 264);
-  --color-link: oklch(0.8 0.1 245);
+  --color-primary: oklch(0.965 0.006 80);
+  --color-primary-hover: oklch(0.86 0.012 80);
+  --color-link: oklch(0.74 0.15 262);
 
-  /* The DORA levels: the only saturated colours in the app. */
-  --color-level-low: oklch(0.72 0.17 25);
-  --color-level-medium: oklch(0.83 0.14 78);
-  --color-level-high: oklch(0.8 0.15 152);
-  --color-level-elite: oklch(0.78 0.12 245);
+  /* The DORA levels, brighter than before so they can carry a whole card. */
+  --color-level-low: oklch(0.7 0.19 18);
+  --color-level-medium: oklch(0.85 0.16 84);
+  --color-level-high: oklch(0.83 0.16 162);
+  --color-level-elite: oklch(0.69 0.17 262);
+  --color-hotfix: oklch(0.73 0.14 300);
 
   --color-ok: var(--color-level-high);
   --color-bad: var(--color-level-low);
@@ -61,28 +66,36 @@
 
   /*
    * Bars in charts that are not a level or a status: successful deployments. A quiet
-   * navy-grey, so it never reads as a level (a blue here looked like Elite) and failures,
-   * in the Low red, are what the eye finds first.
+   * grey-blue, so it never reads as a level and failures, in the Low red, are what the eye
+   * finds first.
    */
-  --color-series: oklch(0.55 0.035 264);
+  --color-series: oklch(0.55 0.04 272);
 
-  /* The app frame (sidebar, top bar) sits a step below the page, so content reads as raised. */
-  --color-frame: oklch(0.165 0.038 264);
+  /* The app frame (top bar, drawer) sits a step below the page, so content reads as raised. */
+  --color-frame: oklch(0.135 0.018 272);
 
   /*
    * Depth without glow: a one-pixel top highlight (light catching the panel's edge) and a
    * short, dark shadow. Popovers lift further than cards.
    */
-  --shadow-card: inset 0 1px 0 0 oklch(1 0 0 / 0.045), 0 1px 2px 0 oklch(0.05 0.03 264 / 0.5);
+  --shadow-card: inset 0 1px 0 0 oklch(1 0 0 / 0.05), 0 1px 2px 0 oklch(0.05 0.02 272 / 0.5);
   --shadow-raised:
-    inset 0 1px 0 0 oklch(1 0 0 / 0.06), 0 8px 24px -6px oklch(0.05 0.03 264 / 0.7),
-    0 2px 6px -2px oklch(0.05 0.03 264 / 0.6);
+    inset 0 1px 0 0 oklch(1 0 0 / 0.06), 0 8px 24px -6px oklch(0.05 0.02 272 / 0.7),
+    0 2px 6px -2px oklch(0.05 0.02 272 / 0.6);
 
   /* Motion: quick, and decelerating, so things arrive rather than bounce. */
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
   --animate-enter: enter 180ms var(--ease-out-quart) both;
   --animate-toast: toast-in 220ms var(--ease-out-quart) both;
   --animate-shimmer: shimmer 1.6s linear infinite;
+  /* A deployment dropping onto the bridge; set --delay on each dot to stagger them. */
+  --animate-drop: drop 520ms var(--ease-out-quart) var(--delay, 0ms) both;
+  /* A ring spreading out from something live: an open incident, a listening screen. */
+  --animate-ping-soft: ping-soft 2s var(--ease-out-quart) infinite;
+  /* A drill-down opening under the row or tile that asked for it. */
+  --animate-unfold: unfold 260ms var(--ease-out-quart) both;
+  --animate-confetti: confetti 2.8s linear var(--delay, 0ms) infinite;
+  --animate-draw: draw 900ms var(--ease-out-quart) both;
 
   @keyframes enter {
     from {
@@ -94,6 +107,42 @@
     from {
       opacity: 0;
       transform: translateY(8px) scale(0.98);
+    }
+  }
+  @keyframes drop {
+    from {
+      opacity: 0;
+      transform: translateY(-28px);
+    }
+  }
+  @keyframes ping-soft {
+    from {
+      box-shadow: 0 0 0 0 color-mix(in oklch, currentColor 60%, transparent);
+    }
+    70%,
+    to {
+      box-shadow: 0 0 0 10px transparent;
+    }
+  }
+  @keyframes unfold {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+  }
+  @keyframes confetti {
+    from {
+      transform: translateY(-20px) rotate(0deg);
+      opacity: 1;
+    }
+    to {
+      transform: translateY(520px) rotate(540deg);
+      opacity: 0.6;
+    }
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
     }
   }
   @keyframes shimmer {
@@ -114,6 +163,13 @@
 
   body {
     -webkit-font-smoothing: antialiased;
+  }
+
+  /* Page and section titles in the display face. Smaller headings stay in the UI face. */
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
   }
 
   /* Everyone who asked their system for less motion gets none. */
@@ -164,4 +220,34 @@
   background-size: 200% 100%;
   background-repeat: no-repeat;
   animation: var(--animate-shimmer);
+}
+
+/*
+ * The aurora behind a page's header: soft blobs in the four level colours. A project page
+ * sets --aurora to its level's colour so the light matches its level.
+ */
+@utility bg-aurora {
+  background-image:
+    radial-gradient(
+      40% 60% at 12% 0%,
+      color-mix(in oklch, var(--aurora, var(--color-level-elite)) 28%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      35% 55% at 55% 0%,
+      color-mix(in oklch, var(--color-level-high) 14%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      35% 55% at 92% 0%,
+      color-mix(in oklch, var(--color-hotfix) 16%, transparent),
+      transparent 70%
+    );
+}
+
+/* Display type: Unbounded is wide, so it runs tight. */
+@utility font-display-tight {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+  font-weight: 650;
 }
