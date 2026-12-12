@@ -17,7 +17,11 @@ const CLIENT_DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 
 // Builds the Express app without starting it, so tests can drive it with Supertest.
 // The order of middleware below is deliberate: read it top to bottom as the life of a request.
-export function createApp() {
+// `clientDist` is the built React app to serve; only production serves it by default, and
+// tests pass a folder of their own.
+export function createApp({
+  clientDist = env.NODE_ENV === 'production' ? CLIENT_DIST : null,
+} = {}) {
   const app = express();
 
   // Render (like most hosts) runs a proxy in front of the app. Trusting one hop makes
@@ -58,8 +62,8 @@ export function createApp() {
 
   // 5. In production the same service serves the built React app (one origin: no CORS,
   //    first-party cookies). In development Vite serves the client and proxies /api here.
-  if (env.NODE_ENV === 'production') {
-    serveClient(app);
+  if (clientDist) {
+    serveClient(app, clientDist);
   }
 
   // 6. Anything left is a 404, and every error ends in the central handler.
@@ -69,15 +73,34 @@ export function createApp() {
   return app;
 }
 
-function serveClient(app) {
-  if (!existsSync(CLIENT_DIST)) {
-    logger.warn({ path: CLIENT_DIST }, 'Client build not found; serving the API only');
+const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
+
+function serveClient(app, clientDist) {
+  if (!existsSync(clientDist)) {
+    logger.warn({ path: clientDist }, 'Client build not found; serving the API only');
     return;
   }
-  app.use(express.static(CLIENT_DIST));
+
+  // Vite puts a hash of each file's content in its name (index-BZt6jJnn.js), so a file
+  // under /assets never changes: browsers may keep it for a year without asking again.
+  app.use(
+    '/assets',
+    express.static(path.join(clientDist, 'assets'), {
+      immutable: true,
+      maxAge: ONE_YEAR_SECONDS * 1000,
+    }),
+  );
+  // A missing asset (an old tab asking for a file from a previous deploy) is a 404, not
+  // index.html: HTML served as JavaScript only produces a confusing syntax error.
+  app.use('/assets', notFound);
+  // Everything else (index.html, favicon, images) keeps its name across deploys, so the
+  // browser checks back each time (cheap: an ETag match answers 304 with no body).
+  const revalidate = (res) => res.setHeader('Cache-Control', 'no-cache');
+  app.use(express.static(clientDist, { setHeaders: revalidate }));
   // Client-side routing: any other GET returns index.html and React Router takes over.
   // '/{*splat}' is the Express 5 syntax for "every path".
   app.get('/{*splat}', (_req, res) => {
-    res.sendFile(path.join(CLIENT_DIST, 'index.html'));
+    revalidate(res);
+    res.sendFile(path.join(clientDist, 'index.html'));
   });
 }
