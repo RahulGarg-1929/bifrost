@@ -56,6 +56,8 @@ export const DORA_BENCHMARKS = Object.freeze({
     higherIsBetter: false,
     // Rates are inclusive ("5% or less"); the time-based cut-offs are strict ("under").
     inclusive: true,
+    // Drawn on a straight scale; times and frequencies use a log scale (see levelPosition).
+    scale: 'linear',
     thresholds: {
       elite: { limit: 0.05, goal: 'keep failed deployments to 5% or less' },
       high: { limit: 0.1, goal: 'keep failed deployments to 10% or less' },
@@ -125,4 +127,94 @@ export function doraProfile(metrics) {
   }
 
   return { levels, overall, constraint, next };
+}
+
+// ---------------------------------------------------------------------------------------
+// The level scale as a ruler: where a value sits from Low (0) to Elite (1).
+//
+// Each level gets a quarter of the ruler, Low on the left. Inside a level the value is
+// placed between that level's two cut-offs, on a log scale for times and frequencies
+// (a week to a day is as big a step as a day to under three hours) and a straight scale
+// for rates. Low and Elite have only one cut-off, so their far edge is set at four times
+// past it (twice for rates, and 0% for Elite's change fail rate); values beyond are pinned
+// to the end of the ruler.
+
+const FAR_EDGE = 4;
+
+function rulerEdges(benchmark) {
+  const { elite, high, medium } = benchmark.thresholds;
+  if (benchmark.higherIsBetter) {
+    return [medium.limit / FAR_EDGE, medium.limit, high.limit, elite.limit, elite.limit * FAR_EDGE];
+  }
+  if (benchmark.scale === 'linear') {
+    return [medium.limit * 2, medium.limit, high.limit, elite.limit, 0];
+  }
+  return [medium.limit * FAR_EDGE, medium.limit, high.limit, elite.limit, elite.limit / FAR_EDGE];
+}
+
+/**
+ * Where a metric sits on the Low-to-Elite ruler, from 0 (far Low) to 1 (far Elite), or null
+ * without data. The four levels each take a quarter: Low 0 to 0.25, Medium to 0.5, High to
+ * 0.75, Elite to 1.
+ */
+export function levelPosition(key, metric) {
+  const benchmark = DORA_BENCHMARKS[key];
+  const value = metric ? benchmark.value(metric) : null;
+  if (!isNumber(value)) return null;
+
+  const linear = benchmark.scale === 'linear';
+  // Log of zero is minus infinity; a tiny floor keeps "0 deployments" at the far left.
+  const along = (v) => (linear ? v : Math.log(Math.max(v, 1e-9)));
+  const edges = rulerEdges(benchmark).map(along);
+  const x = along(value);
+
+  for (let band = 0; band < 4; band += 1) {
+    const [start, end] = [edges[band], edges[band + 1]];
+    const fraction = (x - start) / (end - start);
+    if (fraction <= 1 || band === 3) {
+      return Math.min(1, Math.max(0, (band + Math.min(1, Math.max(0, fraction))) / 4));
+    }
+  }
+  return null; // not reached
+}
+
+/**
+ * What it would take for one metric to reach the next level up, in numbers the dashboard
+ * can phrase: null when the metric is elite or has no data. `days` is the window length,
+ * needed to turn "deploys a week" into a count.
+ *
+ * - deploymentFrequency: { kind: 'moreDeployments', count, perWeek }
+ * - changeFailRate:      { kind: 'fewerFailures', count, total, limit }
+ * - lead and recovery:   { kind: 'fasterMedian', targetSeconds, currentSeconds }
+ *
+ * Each also carries `level`, the level it would reach.
+ */
+export function nextLevelGap(key, metric, days) {
+  const current = classifyMetric(key, metric);
+  if (!current || current === 'elite') return null;
+  const level = DORA_LEVELS[DORA_LEVELS.indexOf(current) - 1];
+  const { limit } = DORA_BENCHMARKS[key].thresholds[level];
+
+  if (key === 'deploymentFrequency') {
+    // perWeek >= limit means total >= limit * days / 7 deployments in the window.
+    const needed = Math.ceil((limit * days) / 7 - 1e-9);
+    return { level, kind: 'moreDeployments', count: needed - metric.total, perWeek: limit };
+  }
+  if (key === 'changeFailRate') {
+    // failed / total <= limit; the epsilon keeps 0.1 * 70 = 7.000000000000001 at 7.
+    const allowed = Math.floor(limit * metric.total + 1e-9);
+    return {
+      level,
+      kind: 'fewerFailures',
+      count: metric.failed - allowed,
+      total: metric.total,
+      limit,
+    };
+  }
+  return {
+    level,
+    kind: 'fasterMedian',
+    targetSeconds: limit,
+    currentSeconds: metric.medianSeconds,
+  };
 }
