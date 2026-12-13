@@ -19,6 +19,13 @@ describe('GET /api/v1/showcase', () => {
     expect(data.deployments.filter((d) => d.failed)).toHaveLength(data.failed);
     expect(['low', 'medium', 'high', 'elite']).toContain(data.level);
     // Only what the hero draws: no commits, ids or incident titles.
-    expect(Object.keys(data.deployments[0]).sort()).toEqual(['deployedAt', 'failed', 'isHotfix']);
+    expect(Object.keys(data.deployments[0]).sort()).toEqual([
+      'deployedAt',
+      'failed',
+      'isHotfix',
+      'leadSeconds',
+      'recoverySeconds',
+    ]);
+    expect(data.metrics.changeFailRate.failed).toBe(data.failed);
   });
 });

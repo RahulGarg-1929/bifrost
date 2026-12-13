@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { Link } from 'react-router';
+import { useScrollVar } from '../lib/useScrollVar.js';
 import { REPO_URL } from '../pages/home/content.js';
 import { ApiStatus } from './ApiStatus.jsx';
 import { BrandMark } from './BrandMark.jsx';
@@ -40,7 +42,10 @@ const COLUMNS = [
  * global rule in index.css stops the animation).
  */
 // The app's sidebar already shows the API status, so pages inside the app leave it out here.
-export function SiteFooter({ className = '', showStatus = true }) {
+// The front page adds a giant wordmark that rises into place as the page ends (`wordmark`).
+export function SiteFooter({ className = '', showStatus = true, wordmark = false }) {
+  const ref = useRef(null);
+  useScrollVar(ref, { mode: 'pass' });
   return (
     <footer className={`relative isolate overflow-hidden bg-canvas ${className}`}>
       <FooterLight />
@@ -86,6 +91,16 @@ export function SiteFooter({ className = '', showStatus = true }) {
             ))}
           </nav>
         </div>
+        {wordmark && (
+          <p
+            ref={ref}
+            aria-hidden="true"
+            style={{ transform: 'translateY(calc((1 - min(1, var(--p, 1) * 2.2)) * 35%))' }}
+            className="mt-16 -mb-[0.12em] bg-gradient-to-b from-fg from-20% to-accent bg-clip-text text-center font-display text-[clamp(5rem,21vw,20rem)] leading-[0.8] font-bold tracking-[-0.06em] whitespace-nowrap text-transparent will-change-transform"
+          >
+            Bif<span className="font-serif font-normal tracking-normal italic">rost</span>
+          </p>
+        )}
         <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-line/70 pt-5 text-xs text-fg-subtle">
           {showStatus ? <ApiStatus /> : <span />}
           <p>Bifrost, open source under the MIT licence.</p>

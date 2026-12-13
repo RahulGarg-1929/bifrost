@@ -86,3 +86,35 @@ export const PROOF_POINTS = [
     body: 'One set of Zod schemas checks input in the browser and again on the server, so both give the same messages.',
   },
 ];
+
+// The pinned paragraph that lights up word by word. `chart` marks where a tiny chart sits.
+export const MANIFESTO = [
+  'Speed means nothing if',
+  { chart: 'failures' },
+  'one in {n} deploys breaks. Bifrost puts every change',
+  { chart: 'ticks' },
+  'on one',
+  { em: 'bridge,' },
+  'from commit to production, and names the',
+  { em: 'one metric' },
+  'holding your team back.',
+];
+
+export const FAQ = [
+  {
+    q: 'What counts as a failed deployment?',
+    a: 'One that failed or was rolled back, or one an incident was linked to afterwards. That is the rule the 2024 DORA report uses.',
+  },
+  {
+    q: 'Do I need to change my pipeline?',
+    a: 'Add one step at the end of the job that deploys. It posts the commit, environment and status with a project key.',
+  },
+  {
+    q: 'Where do the levels come from?',
+    a: 'The Elite, High, Medium and Low cut-offs in the 2024 DORA report. Your overall level is your weakest metric.',
+  },
+  {
+    q: 'Can I try it without signing up?',
+    a: 'Yes. The demo account has two projects with 180 days of history. Deleting and renaming are switched off there.',
+  },
+];
