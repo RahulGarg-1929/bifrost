@@ -16,6 +16,24 @@ export default defineConfig({
       '/readyz': API_TARGET,
     },
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Libraries change far less often than the app, so they get chunks of their own:
+        // after a deploy that only touches Bifrost's code, returning visitors download the
+        // small app chunk again and keep React and the rest from their cache.
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react',
+              test: /node_modules[\\/](react|react-dom|scheduler|react-router)[\\/]/,
+            },
+            { name: 'vendor', test: /node_modules[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.js'],
