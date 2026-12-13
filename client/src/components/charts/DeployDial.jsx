@@ -152,7 +152,9 @@ export function DeployDial({ deployments, level, view = 'failures', value, label
           y={CENTRE + 8}
           textAnchor="middle"
           fill="var(--color-fg)"
-          className="font-display text-[44px] font-bold tracking-tight"
+          className="font-display font-bold tracking-tight"
+          // The ring leaves about 190 units across: long values ("10.5 / week") step down.
+          fontSize={String(value).length <= 5 ? 44 : String(value).length <= 8 ? 34 : 26}
         >
           {value}
         </text>

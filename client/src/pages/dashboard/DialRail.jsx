@@ -107,13 +107,19 @@ export function DialRail({ data, children }) {
           level={overall}
           view={view}
           value={card.format(value)}
-          label={card.label}
+          label={VIEWS.find((entry) => entry.view === view).short}
           className="mx-auto w-full max-lg:w-28 max-lg:shrink-0 lg:max-w-[300px]"
         />
         <div className="min-w-0 flex-1">
           <p className="mt-1 text-center text-xs text-fg-subtle max-lg:line-clamp-2 max-lg:text-left lg:mt-2">
-            <span className="font-semibold text-fg">{(data.timeline ?? []).length}</span>{' '}
-            deployments in {data.days} days. {card.detail(metric, data.days)}
+            {view === 'frequency' ? (
+              card.detail(metric, data.days)
+            ) : (
+              <>
+                <span className="font-semibold text-fg">{(data.timeline ?? []).length}</span>{' '}
+                deployments in {data.days} days. {card.detail(metric, data.days)}
+              </>
+            )}
           </p>
           <div
             role="group"
