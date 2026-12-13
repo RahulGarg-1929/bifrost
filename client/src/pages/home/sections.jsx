@@ -181,7 +181,7 @@ function CountUp({ text }) {
 }
 
 /*
- * STATS: four metric cards at staggered heights that count up and drift apart as you scroll.
+ * STATS: four metric cards at staggered heights that rise in one after another and count up.
  * The weakest metric (the one holding the level down) is the bright card.
  */
 const STAT_KEYS = [
@@ -190,17 +190,23 @@ const STAT_KEYS = [
   'changeFailRate',
   'failedDeploymentRecoveryTime',
 ];
-const DRIFT = ['-4rem', '3rem', '-6rem', '2rem'];
+// Sized to the card's own width (container units), so "12.1 / week" never spills out.
+function fitText(text) {
+  if (text.length <= 5) return 'text-[min(19cqi,4rem)]';
+  if (text.length <= 8) return 'text-[min(14cqi,3.4rem)]';
+  return 'text-[min(10.5cqi,3rem)]';
+}
 
 export function StatCards({ showcase }) {
   const ref = useRef(null);
-  useScrollVar(ref, { mode: 'pass' });
-  if (!showcase?.metrics || !showcase.total) return null;
-  const { levels, constraint } = doraProfile(showcase.metrics);
+  const seen = useSeen(ref, { threshold: 0.25 });
+  const ready = Boolean(showcase?.metrics && showcase.total);
+  const { levels, constraint } = ready ? doraProfile(showcase.metrics) : {};
 
+  // The list is always there (even empty) so the on-screen check can watch it from the start.
   return (
-    <ul ref={ref} className="grid grid-cols-2 items-start gap-3 sm:gap-4 lg:grid-cols-4">
-      {STAT_KEYS.map((key, index) => {
+    <ul ref={ref} className="grid min-h-56 grid-cols-2 items-start gap-3 sm:gap-4 lg:grid-cols-4">
+      {(ready ? STAT_KEYS : []).map((key, index) => {
         const card = CARD_OF[key];
         const metric = showcase.metrics[key];
         const level = levels[key];
@@ -208,9 +214,10 @@ export function StatCards({ showcase }) {
         return (
           <li
             key={key}
-            style={{ transform: `translateY(calc((var(--p, 0.5) - 0.5) * ${DRIFT[index]}))` }}
+            style={{ animationDelay: `${index * 90}ms` }}
             className={cx(
-              'flex min-h-56 flex-col justify-between rounded-2xl border p-4 transition-[border-color,box-shadow] duration-300 will-change-transform sm:min-h-64 sm:p-5',
+              seen ? 'animate-card-in' : 'opacity-0',
+              '@container flex min-h-56 flex-col justify-between rounded-2xl border p-4 transition-[border-color,box-shadow] duration-300 will-change-transform sm:min-h-64 sm:p-5',
               'lg:even:mt-12',
               isWeakest
                 ? 'border-transparent bg-gradient-to-br from-accent to-[oklch(0.5_0.22_285)] text-white'
@@ -231,7 +238,12 @@ export function StatCards({ showcase }) {
               )}
             </div>
             <div>
-              <p className="font-display text-[clamp(1.6rem,3.3vw,3.4rem)] leading-none font-semibold tracking-tight lg:whitespace-nowrap">
+              <p
+                className={cx(
+                  'font-display leading-none font-semibold tracking-tight whitespace-nowrap',
+                  fitText(card.format(card.value(metric))),
+                )}
+              >
                 <CountUp text={card.format(card.value(metric))} />
               </p>
               <p className={cx('mt-2.5 text-xs', isWeakest ? 'text-white/80' : 'text-fg-subtle')}>
@@ -319,14 +331,14 @@ export function Manifesto({ showcase }) {
   const total = words.length;
 
   return (
-    <section ref={ref} aria-label="Why Bifrost" className="relative h-[260vh]">
+    <section ref={ref} aria-label="Why Bifrost" className="relative h-[170vh]">
       <div className="sticky top-0 grid h-screen place-items-center px-4 text-center">
         <div>
           <Kicker className="mb-7 justify-center">Why Bifrost</Kicker>
           <p className="mx-auto max-w-5xl font-display text-[clamp(1.75rem,4.2vw,3.75rem)] leading-[1.12] font-medium tracking-tight">
             {words.map((word, index) => {
               // 0 before its turn, 1 once lit; the whole paragraph is lit by 85% of the way.
-              const on = `clamp(0, calc(var(--p, 1) * ${total} * 1.18 - ${index}), 1)`;
+              const on = `clamp(0, calc(var(--p, 1) * ${total} * 1.3 - ${index}), 1)`;
               return (
                 <span key={index} style={{ '--on': on }}>
                   {word.chart ? (
@@ -521,15 +533,6 @@ export function MetricStory({ showcase }) {
       aria-labelledby="metrics-heading"
       className="border-y border-line bg-[oklch(0.12_0.006_300)]"
     >
-      <div className="mx-auto max-w-6xl px-4 pt-24">
-        <Kicker>Measured from your deployments</Kicker>
-        <h2
-          id="metrics-heading"
-          className="mt-3 font-display text-[clamp(2rem,4.6vw,4rem)] leading-none font-semibold tracking-tight"
-        >
-          The five DORA <Em>metrics</Em>
-        </h2>
-      </div>
       <div className="mx-auto grid max-w-6xl gap-x-10 px-4 lg:grid-cols-2">
         <div className="sticky top-14 z-10 grid h-[40vh] place-items-center bg-[oklch(0.12_0.006_300)]/90 backdrop-blur lg:top-0 lg:h-screen lg:bg-transparent">
           {showcase && (
@@ -543,46 +546,60 @@ export function MetricStory({ showcase }) {
             />
           )}
         </div>
-        <ol ref={listRef}>
-          {CHAPTERS.map((chapter, index) => {
-            const card = CARD_OF[chapter.key];
-            const info = BODY[card.label] ?? BODY['Failed deployment recovery time'];
-            const metric = showcase?.metrics?.[chapter.key];
-            const active = chapter.view === view;
-            return (
-              <li
-                key={chapter.view}
-                data-view={chapter.view}
-                className={cx(
-                  'flex min-h-[70vh] flex-col justify-center transition-opacity duration-500 lg:min-h-[90vh]',
-                  active ? 'opacity-100' : 'opacity-25',
-                )}
-              >
-                <Kicker>
-                  0{index + 1} · {info?.group}
-                </Kicker>
-                <h3 className="mt-4 font-display text-[clamp(1.75rem,3.4vw,2.9rem)] leading-[1.02] font-semibold tracking-tight">
-                  {chapter.title[0]}
-                  <Em>{chapter.title[1]}</Em>
-                  {chapter.title[2]}
-                </h3>
-                <p className="mt-4 max-w-md text-fg-muted">
-                  <strong className="font-semibold text-fg">{card.label}.</strong> {info?.body}
-                </p>
-                {metric && (
-                  <p className="mt-5 flex items-baseline gap-3 font-display text-5xl font-semibold tracking-tight">
-                    {card.format(card.value(metric))}
-                    {levels[chapter.key] && (
-                      <span className="font-sans text-sm font-normal tracking-normal text-fg-subtle">
-                        {DORA_LEVEL_LABELS[levels[chapter.key]]} in the demo
-                      </span>
-                    )}
+        <div>
+          <div className="pt-10 pb-4 lg:flex lg:min-h-[60vh] lg:flex-col lg:justify-end lg:pt-24">
+            <Kicker>Measured from your deployments</Kicker>
+            <h2
+              id="metrics-heading"
+              className="mt-3 font-display text-[clamp(2rem,4.6vw,4rem)] leading-none font-semibold tracking-tight"
+            >
+              The five DORA <Em>metrics</Em>
+            </h2>
+            <p className="mt-4 max-w-md text-fg-muted">
+              Scroll, and the dial reads the same deployments five ways.
+            </p>
+          </div>
+          <ol ref={listRef}>
+            {CHAPTERS.map((chapter, index) => {
+              const card = CARD_OF[chapter.key];
+              const info = BODY[card.label] ?? BODY['Failed deployment recovery time'];
+              const metric = showcase?.metrics?.[chapter.key];
+              const active = chapter.view === view;
+              return (
+                <li
+                  key={chapter.view}
+                  data-view={chapter.view}
+                  className={cx(
+                    'flex min-h-[70vh] flex-col justify-center transition-opacity duration-500 lg:min-h-[90vh]',
+                    active ? 'opacity-100' : 'opacity-25',
+                  )}
+                >
+                  <Kicker>
+                    0{index + 1} · {info?.group}
+                  </Kicker>
+                  <h3 className="mt-4 font-display text-[clamp(1.75rem,3.4vw,2.9rem)] leading-[1.02] font-semibold tracking-tight">
+                    {chapter.title[0]}
+                    <Em>{chapter.title[1]}</Em>
+                    {chapter.title[2]}
+                  </h3>
+                  <p className="mt-4 max-w-md text-fg-muted">
+                    <strong className="font-semibold text-fg">{card.label}.</strong> {info?.body}
                   </p>
-                )}
-              </li>
-            );
-          })}
-        </ol>
+                  {metric && (
+                    <p className="mt-5 flex items-baseline gap-3 font-display text-5xl font-semibold tracking-tight">
+                      {card.format(card.value(metric))}
+                      {levels[chapter.key] && (
+                        <span className="font-sans text-sm font-normal tracking-normal text-fg-subtle">
+                          {DORA_LEVEL_LABELS[levels[chapter.key]]} in the demo
+                        </span>
+                      )}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </div>
     </section>
   );
@@ -595,7 +612,7 @@ export function Faq() {
   return (
     <section
       aria-labelledby="faq-heading"
-      className="mx-auto grid max-w-6xl gap-8 px-4 py-28 lg:grid-cols-[1fr_1.4fr] lg:gap-16"
+      className="mx-auto grid max-w-6xl gap-8 px-4 pt-28 pb-16 lg:grid-cols-[1fr_1.4fr] lg:gap-16"
     >
       <div>
         <Kicker>FAQ</Kicker>

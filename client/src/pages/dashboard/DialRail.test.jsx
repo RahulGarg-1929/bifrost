@@ -55,4 +55,28 @@ describe('DialRail', () => {
     fireEvent.pointerOver(within(card).getByText('6h'));
     expect(pressed()).toBe('Lead time');
   });
+
+  it('follows the explore panel tab and lights the matching card', () => {
+    render(
+      <DialRail data={data}>
+        {METRIC_CARDS.map((card) => (
+          <MetricCard key={card.key} card={card} metric={data.metrics[card.key]} days={30} />
+        ))}
+        <section aria-labelledby="x-title">
+          <h3 id="x-title">Explore a metric</h3>
+          <button type="button" role="tab" id="x-tab-deploymentReworkRate" aria-selected="true">
+            Rework
+          </button>
+        </section>
+      </DialRail>,
+    );
+    fireEvent.pointerOver(screen.getByRole('tab', { name: 'Rework' }));
+    expect(pressed()).toBe('Rework');
+    expect(screen.getByRole('region', { name: 'Deployment rework rate' })).toHaveAttribute(
+      'data-dial-on',
+    );
+    expect(screen.getByRole('region', { name: 'Change fail rate' })).not.toHaveAttribute(
+      'data-dial-on',
+    );
+  });
 });

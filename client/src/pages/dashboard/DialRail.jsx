@@ -28,11 +28,25 @@ const CARD_OF = Object.fromEntries(
   VIEWS.map(({ view, key }) => [view, METRIC_CARDS.find((card) => card.key === key)]),
 );
 
-/** The dial view a metric card stands for, read from its heading. */
+const SECTION_VIEWS = { 'Deployments per day': 'frequency' };
+
+/** The metric key behind an explore-panel tab, from its id ("...-tab-changeFailRate"). */
+const tabKey = (tab) => tab?.id?.split('-tab-')[1];
+
+/**
+ * The dial view for whatever the reader is on: a metric card (by its heading), a tab of the
+ * explore panel, the panel itself (its selected tab), or the deployments chart.
+ */
 function viewOf(element) {
+  const tab = element?.closest?.('[role="tab"]');
+  if (BY_KEY[tabKey(tab)]) return BY_KEY[tabKey(tab)];
   const section = element?.closest?.('section[aria-labelledby]');
-  const heading = section && document.getElementById(section.getAttribute('aria-labelledby'));
-  return heading ? BY_LABEL[heading.textContent.trim()] : undefined;
+  if (!section) return undefined;
+  const heading = document.getElementById(section.getAttribute('aria-labelledby'));
+  const title = heading?.textContent.trim();
+  if (BY_LABEL[title]) return BY_LABEL[title];
+  if (SECTION_VIEWS[title]) return SECTION_VIEWS[title];
+  return BY_KEY[tabKey(section.querySelector('[role="tab"][aria-selected="true"]'))];
 }
 
 /** The view to open on: the project's weakest metric (the finding's subject), else failures. */
@@ -82,6 +96,18 @@ export function DialRail({ data, children }) {
       cancelAnimationFrame(frame);
     };
   }, []);
+
+  // The metric card the dial is showing glows, so the eye can match the two.
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!content) return;
+    content.querySelectorAll('section[aria-labelledby]').forEach((section) => {
+      const heading = document.getElementById(section.getAttribute('aria-labelledby'));
+      const on = BY_LABEL[heading?.textContent.trim()] === view;
+      if (on) section.setAttribute('data-dial-on', '');
+      else section.removeAttribute('data-dial-on');
+    });
+  }, [view, data]);
 
   function follow(event) {
     const next = viewOf(event.target);
@@ -154,7 +180,14 @@ export function DialRail({ data, children }) {
           </div>
         </div>
       </aside>
-      <div ref={contentRef} onPointerOver={follow} onFocus={follow} className="min-w-0">
+      <div
+        ref={contentRef}
+        data-dial-rail=""
+        onPointerOver={follow}
+        onFocus={follow}
+        onClick={follow}
+        className="min-w-0"
+      >
         {children}
       </div>
     </div>

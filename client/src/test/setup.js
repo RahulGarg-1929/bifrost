@@ -12,3 +12,6 @@ afterEach(() => {
 });
 
 afterAll(() => server.close());
+
+// jsdom has no layout, so scrolling is a no-op; ScrollToTop calls it on every route change.
+window.scrollTo = () => {};

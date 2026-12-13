@@ -123,7 +123,7 @@ export function ProjectLayout() {
             end={end}
             className={({ isActive }) =>
               cx(
-                'group flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 sm:px-3.5',
+                'group flex h-8 shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-medium whitespace-nowrap transition-[background-color,color,transform] duration-300 ease-out active:scale-95 sm:px-3.5',
                 // The active tab is a light pill, the brightest thing in the row.
                 isActive
                   ? 'bg-primary font-semibold text-canvas'
@@ -138,7 +138,10 @@ export function ProjectLayout() {
         ))}
       </nav>
 
-      <Outlet context={{ project }} />
+      {/* Each tab eases in when you switch to it. */}
+      <div key={pathname} className="animate-page-in">
+        <Outlet context={{ project }} />
+      </div>
     </>
   );
 }
