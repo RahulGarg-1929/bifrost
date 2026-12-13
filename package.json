@@ -19,12 +19,15 @@
     "start": "npm run start -w server",
     "seed": "npm run seed -w server",
     "test": "npm run test --workspaces --if-present",
+    "test:e2e": "playwright test",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.63.0",
     "concurrently": "^10.1.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",

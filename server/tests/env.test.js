@@ -13,7 +13,13 @@ describe('loadEnv', () => {
       PORT: 4000,
       COMMIT: 'local',
       COOKIE_SECURE: false,
+      DEMO_REFRESH_HOURS: 12,
     });
+  });
+
+  it('turns the demo refresh off with 0 and refuses a negative value', () => {
+    expect(loadEnv({ ...base, DEMO_REFRESH_HOURS: '0' }).DEMO_REFRESH_HOURS).toBe(0);
+    expect(() => loadEnv({ ...base, DEMO_REFRESH_HOURS: '-1' })).toThrow(/DEMO_REFRESH_HOURS/);
   });
 
   it('lists every problem in one error', () => {

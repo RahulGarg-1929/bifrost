@@ -78,8 +78,13 @@ export const DORA_BENCHMARKS = Object.freeze({
 
 const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);
 
+// The API reports deployments a week to two decimals, so exactly once a month (1 deploy in
+// 30 days, 7 / 30 = 0.2333...) arrives as 0.23. Half a hundredth of slack keeps a value that
+// was rounded down on the line it really reached.
+const PER_WEEK_PRECISION = 0.005;
+
 function meets(benchmark, value, limit) {
-  if (benchmark.higherIsBetter) return value >= limit;
+  if (benchmark.higherIsBetter) return value + PER_WEEK_PRECISION >= limit;
   return benchmark.inclusive ? value <= limit : value < limit;
 }
 
@@ -166,7 +171,8 @@ export function levelPosition(key, metric) {
   // Log of zero is minus infinity; a tiny floor keeps "0 deployments" at the far left.
   const along = (v) => (linear ? v : Math.log(Math.max(v, 1e-9)));
   const edges = rulerEdges(benchmark).map(along);
-  const x = along(value);
+  // The same slack as meets(), so a value rated Medium is drawn in Medium's quarter.
+  const x = along(benchmark.higherIsBetter ? value + PER_WEEK_PRECISION : value);
 
   for (let band = 0; band < 4; band += 1) {
     const [start, end] = [edges[band], edges[band + 1]];

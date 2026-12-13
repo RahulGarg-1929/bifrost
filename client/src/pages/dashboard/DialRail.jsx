@@ -119,7 +119,9 @@ export function DialRail({ data, children }) {
   const value = card.value(metric);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
+    // grid-cols-1 (minmax(0, 1fr)), not the implicit auto column: on phones the pill row
+    // scrolls sideways, and an auto column grew to its full width and widened the page.
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
       <aside
         aria-label="Deployment dial"
         className="relative self-start rounded-2xl border border-line bg-surface/70 p-4 shadow-card backdrop-blur max-lg:sticky max-lg:top-14 max-lg:z-10 max-lg:flex max-lg:items-center max-lg:gap-4 max-lg:p-3 lg:sticky lg:top-20"

@@ -21,6 +21,8 @@ describe('classifyMetric', () => {
     [1, 'high'], // exactly weekly
     [0.5, 'medium'],
     [7 / 30, 'medium'], // exactly monthly
+    [0.23, 'medium'], // exactly monthly as the API reports it: 1 in 30 days, to 2 decimals
+    [0.22, 'low'],
     [0.2, 'low'],
     [0, 'low'], // nothing deployed is a real (bad) number, not missing data
   ])('rates %d deployments a week as %s', (perWeek, level) => {
@@ -213,5 +215,20 @@ describe('nextLevelGap', () => {
   it('is null for an elite metric or one without data', () => {
     expect(nextLevelGap('changeFailRate', { rate: 0.02, failed: 1, total: 50 }, 30)).toBeNull();
     expect(nextLevelGap('changeLeadTime', { medianSeconds: null }, 30)).toBeNull();
+  });
+});
+
+describe('one deployment in 30 days (regression)', () => {
+  // The API rounds perWeek to 2 decimals, so once a month arrived as 0.23, just under 7 / 30.
+  // It was rated Low while the hint said "0 more deployments would make it Medium".
+  const metric = { perWeek: 0.23, total: 1 };
+
+  it('is Medium, drawn in Medium, with no next-level gap that asks for 0 more', () => {
+    expect(classifyMetric('deploymentFrequency', metric)).toBe('medium');
+    expect(levelPosition('deploymentFrequency', metric)).toBeGreaterThanOrEqual(0.25);
+    expect(nextLevelGap('deploymentFrequency', metric, 30)).toMatchObject({
+      level: 'high',
+      count: 4,
+    });
   });
 });
