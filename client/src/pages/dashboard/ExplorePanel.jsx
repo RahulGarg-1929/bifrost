@@ -333,7 +333,7 @@ function DeployStrip({ timeline, trend, highlight }) {
               className={cx(
                 'absolute bottom-0 h-5 w-[3px] -translate-x-1/2 animate-drop rounded-full transition-opacity duration-300',
                 deployment.failed
-                  ? 'bg-level-low shadow-[0_0_8px_1px] shadow-level-low/70'
+                  ? 'bg-bad shadow-[0_0_8px_1px] shadow-bad/70'
                   : deployment.isHotfix
                     ? 'bg-hotfix'
                     : 'bg-series',
@@ -344,7 +344,7 @@ function DeployStrip({ timeline, trend, highlight }) {
         })}
       </div>
       <p className="mt-1.5 text-[11px] text-fg-faint">
-        Each deployment on the same time axis: <span className="text-level-low">failed</span>,{' '}
+        Each deployment on the same time axis: <span className="text-bad">failed</span>,{' '}
         <span className="text-hotfix">hotfix</span>, or shipped cleanly.
       </p>
     </div>
@@ -384,7 +384,7 @@ function HowWorkedOut({ explanation, level }) {
             <dd
               className={cx(
                 'order-1 font-display text-lg font-bold tracking-tight',
-                part.tone === 'bad' ? 'text-level-low' : 'text-fg',
+                part.tone === 'bad' ? 'text-bad' : 'text-fg',
               )}
             >
               {part.value}

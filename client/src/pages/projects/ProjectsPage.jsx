@@ -1,12 +1,15 @@
 import { DORA_BENCHMARKS, DORA_LEVEL_LABELS, DORA_LEVELS, nextLevelGap } from '@bifrost/shared';
 import { ArrowUpRight, FolderPlus, Layers, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSeen } from '../../lib/useSeen.js';
 import { Link } from 'react-router';
 import { useProjects, useProjectsOverview } from '../../api/projects.js';
 import { ActivityBars } from '../../components/charts/ActivityBars.jsx';
+import { DeployDial } from '../../components/charts/DeployDial.jsx';
 import { LevelPill } from '../../components/LevelPill.jsx';
 import { LEVEL_STYLES } from '../../components/levels.js';
 import { cx } from '../../components/ui/cx.js';
+import { describeFinding } from '../dashboard/finding.js';
 import { describeLevelGap } from '../dashboard/levelGap.js';
 import { METRIC_CARDS } from '../dashboard/metricCards.js';
 import {
@@ -97,13 +100,14 @@ export function ProjectsPage() {
         <>
           {overview && <Totals overview={overview} />}
           {overview && <ClosestToNextLevel projects={projects} overview={overview} />}
-          <ul className="space-y-3">
-            {projects.map((project) => (
-              <li key={project.id} className="animate-unfold">
-                <ProjectCard project={project} overview={overviewOf(project.id)} />
-              </li>
-            ))}
-          </ul>
+          <ProjectStack
+            projects={projects}
+            overviewOf={overviewOf}
+            onCreate={() => {
+              setIsCreating(true);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
         </>
       )}
     </>
@@ -125,7 +129,7 @@ function Totals({ overview }) {
         value={openIncidents}
         tone={openIncidents > 0 ? 'text-bad' : undefined}
       />
-      <Total label="Rated Low" value={atRisk} tone={atRisk > 0 ? 'text-level-low' : undefined} />
+      <Total label="Rated Low" value={atRisk} tone={atRisk > 0 ? 'text-bad' : undefined} />
     </dl>
   );
 }
@@ -144,79 +148,211 @@ function Total({ label, hint, value, tone = 'text-fg' }) {
   );
 }
 
+/*
+ * The projects as a stack of big cards. On wider screens each card sticks a little below the
+ * one before, so scrolling slides the next project up over the last, and the card underneath
+ * sinks back (smaller, dimmer) as it is covered. On phones they are a plain list.
+ */
+function ProjectStack({ projects, overviewOf, onCreate }) {
+  const listRef = useRef(null);
+  useStackDepth(listRef);
+
+  return (
+    <ul ref={listRef} className="space-y-4 pb-4 md:space-y-10">
+      {projects.map((project, index) => (
+        <li
+          key={project.id}
+          data-stack-card
+          className="origin-top animate-unfold md:sticky"
+          style={{ top: `calc(4.5rem + ${index * 18}px)` }}
+        >
+          <ProjectCard project={project} overview={overviewOf(project.id)} />
+        </li>
+      ))}
+      <li
+        data-stack-card
+        className="origin-top md:sticky"
+        style={{ top: `calc(4.5rem + ${projects.length * 18}px)` }}
+      >
+        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-line-strong bg-surface px-6 py-12 text-center md:min-h-[min(420px,60vh)]">
+          <h2 className="font-display text-2xl font-bold">Add a project</h2>
+          <p className="mt-2 max-w-sm text-sm text-fg-subtle">
+            Name it, paste one step into your CI, and your first deployment shows up here.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <Button onClick={onCreate}>
+              <Plus aria-hidden="true" />
+              New project
+            </Button>
+            <Link
+              to="/welcome"
+              className="inline-flex h-9 items-center rounded-md border border-line-strong px-3.5 text-sm font-medium text-fg-secondary transition-colors hover:text-fg"
+            >
+              Guided setup
+            </Link>
+          </div>
+        </div>
+      </li>
+    </ul>
+  );
+}
+
+/** Shrinks and dims each stacked card by how much the next one covers it. */
+function useStackDepth(listRef) {
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const cards = [...list.querySelectorAll('[data-stack-card]')];
+      cards.forEach((card, index) => {
+        const next = cards[index + 1];
+        if (!next || !window.matchMedia('(min-width: 768px)').matches) {
+          card.style.transform = '';
+          card.style.filter = '';
+          return;
+        }
+        const own = card.getBoundingClientRect();
+        const cover = Math.max(
+          0,
+          Math.min(1, (own.bottom - next.getBoundingClientRect().top) / own.height),
+        );
+        card.style.transform = cover ? `scale(${1 - cover * 0.05})` : '';
+        card.style.filter = cover ? `brightness(${1 - cover * 0.4})` : '';
+      });
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    update();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [listRef]);
+}
+
+const FAIL_RATE = METRIC_CARDS.find((card) => card.key === 'changeFailRate');
+
 function ProjectCard({ project, overview }) {
+  const dialRef = useRef(null);
+  const seen = useSeen(dialRef);
+  const finding =
+    overview?.metrics && overview.level
+      ? describeFinding(overview.metrics, {
+          levels: overview.levels,
+          overall: overview.level,
+          constraint: overview.constraint,
+        })
+      : null;
+  const failRate = overview?.metrics?.changeFailRate;
+  const glow = overview?.level ? GLOW[overview.level] : 'from-accent/20';
+
   return (
     <Link
       to={`/projects/${project.id}`}
+      viewTransition
       className={cx(
-        'group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface p-5 pl-6 shadow-card transition-[border-color,background-color,translate,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-line-strong hover:bg-subtle hover:shadow-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link',
-        // A strip down the left edge in the project's level colour.
-        'before:absolute before:inset-y-0 before:left-0 before:w-1',
-        overview?.level ? EDGE[overview.level] : 'before:bg-line',
+        'group relative grid overflow-hidden rounded-3xl border border-line bg-surface p-5 shadow-raised transition-[border-color,box-shadow] duration-200 ease-out hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link sm:p-7',
+        'md:min-h-[min(460px,calc(100vh-10rem))] md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-6',
       )}
     >
-      <div className="flex items-start gap-3">
-        <span
-          aria-hidden="true"
-          className={cx(
-            'grid size-9 shrink-0 place-items-center rounded-xl font-display text-sm font-bold uppercase',
-            overview?.level
-              ? cx(LEVEL_STYLES[overview.level].bg, 'text-canvas')
-              : 'border border-line-strong bg-muted text-fg-secondary',
-          )}
-        >
-          {project.name.trim().charAt(0)}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate font-display text-base font-bold text-fg">{project.name}</h2>
-          <p className="truncate font-mono text-xs text-fg-faint">{project.slug}</p>
-        </div>
-        {overview?.level ? (
-          <Tooltip
-            content={`Overall DORA level, ${overview.environment}, last ${overview.days} days`}
-          >
-            <span tabIndex={-1}>
-              <LevelPill level={overview.level} />
-            </span>
-          </Tooltip>
-        ) : (
-          <ArrowUpRight
+      {/* The level's colour as light from the top right corner. */}
+      <span
+        aria-hidden="true"
+        className={cx(
+          'pointer-events-none absolute inset-0 bg-radial-[at_100%_0%] to-transparent to-60%',
+          glow,
+        )}
+      />
+      <div className="relative flex min-w-0 flex-col">
+        <div className="flex items-start gap-3">
+          <span
             aria-hidden="true"
-            className="size-4 text-fg-faint transition-colors group-hover:text-fg"
+            className={cx(
+              'grid size-10 shrink-0 place-items-center rounded-xl font-display text-sm font-bold uppercase',
+              overview?.level
+                ? cx(LEVEL_STYLES[overview.level].bg, 'text-canvas')
+                : 'border border-line-strong bg-muted text-fg-secondary',
+            )}
+          >
+            {project.name.trim().charAt(0)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate font-display text-2xl font-bold text-fg sm:text-3xl">
+              {project.name}
+            </h2>
+            <p className="truncate font-mono text-xs text-fg-faint">{project.slug}</p>
+          </div>
+          {overview?.level && (
+            <Tooltip
+              content={`Overall DORA level, ${overview.environment}, last ${overview.days} days`}
+            >
+              <span tabIndex={-1}>
+                <LevelPill level={overview.level} />
+              </span>
+            </Tooltip>
+          )}
+        </div>
+
+        {finding && (
+          <p className="mt-5 font-display text-lg leading-snug font-bold text-fg sm:text-xl">
+            {finding}
+          </p>
+        )}
+        {project.description && (
+          <p className="mt-2 line-clamp-2 text-sm text-fg-subtle">{project.description}</p>
+        )}
+
+        {/* The same plain metadata line as the project header, not chips that look clickable. */}
+        <div className="mt-3 flex items-center gap-2 text-xs text-fg-subtle">
+          <Layers aria-hidden="true" className="size-3.5 text-fg-faint" />
+          <ul className="flex flex-wrap items-center gap-x-1.5" aria-label="Environments">
+            {project.environments.map((environment) => (
+              <li
+                key={environment}
+                className="flex items-center gap-1.5 before:text-fg-faint first:before:hidden before:content-['·']"
+              >
+                {environment}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {overview ? <Health overview={overview} /> : <div className="flex-1" />}
+
+        <span className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-full bg-gradient-to-r from-accent to-level-elite px-4 py-2 text-sm font-semibold text-canvas transition-transform group-hover:translate-x-0.5">
+          Open dashboard
+          <ArrowUpRight aria-hidden="true" className="size-4" />
+        </span>
+      </div>
+
+      <div ref={dialRef} className="relative mt-6 grid place-items-center md:mt-0">
+        {overview?.timeline?.length > 0 && (
+          <DeployDial
+            deployments={overview.timeline}
+            level={overview.level}
+            view={seen ? 'failures' : 'none'}
+            value={failRate ? FAIL_RATE.format(FAIL_RATE.value(failRate)) : undefined}
+            label={failRate ? `${failRate.failed} of ${failRate.total} failed` : undefined}
+            className="w-full max-w-[240px] sm:max-w-[340px]"
           />
         )}
       </div>
-
-      {project.description && (
-        <p className="mt-3 line-clamp-2 text-sm text-fg-subtle">{project.description}</p>
-      )}
-
-      {/* The same plain metadata line as the project header, not chips that look clickable. */}
-      <div className="mt-3 flex items-center gap-2 text-xs text-fg-subtle">
-        <Layers aria-hidden="true" className="size-3.5 text-fg-faint" />
-        <ul className="flex flex-wrap items-center gap-x-1.5" aria-label="Environments">
-          {project.environments.map((environment) => (
-            <li
-              key={environment}
-              className="flex items-center gap-1.5 before:text-fg-faint first:before:hidden before:content-['·']"
-            >
-              {environment}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {overview ? <Health overview={overview} /> : <div className="flex-1" />}
     </Link>
   );
 }
 
-// The level colour as a strip down a project's left edge. Full class names, for Tailwind.
-const EDGE = {
-  low: 'before:bg-level-low',
-  medium: 'before:bg-level-medium',
-  high: 'before:bg-level-high',
-  elite: 'before:bg-level-elite',
+// Light in the level's colour, from the card's top right corner. Full class names, for Tailwind.
+const GLOW = {
+  low: 'from-level-low/20',
+  medium: 'from-level-medium/25',
+  high: 'from-level-high/20',
+  elite: 'from-level-elite/15',
 };
 
 // The four rated metrics side by side, each with its level in its colour.

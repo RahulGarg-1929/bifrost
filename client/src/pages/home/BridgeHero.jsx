@@ -112,10 +112,10 @@ export function BridgeHero() {
               className={cx(
                 'animate-drop',
                 deployment.failed
-                  ? 'fill-level-low'
+                  ? 'fill-bad'
                   : deployment.isHotfix
                     ? 'fill-hotfix'
-                    : 'fill-level-elite',
+                    : 'fill-series',
               )}
               style={{ animationDelay: `${300 + index * 28}ms` }}
             />
@@ -124,11 +124,10 @@ export function BridgeHero() {
       </svg>
       <p aria-hidden="true" className="-mt-2 flex justify-center gap-5 text-xs text-fg-subtle">
         <span className="flex items-center gap-1.5">
-          <i className="size-2 rounded-full bg-level-elite" /> shipped
+          <i className="size-2 rounded-full bg-series" /> shipped
         </span>
         <span className="flex items-center gap-1.5">
-          <i className="size-2 rounded-full bg-level-low shadow-[0_0_6px] shadow-level-low" />{' '}
-          failed
+          <i className="size-2 rounded-full bg-bad shadow-[0_0_6px] shadow-bad" /> failed
         </span>
         <span className="flex items-center gap-1.5">
           <i className="size-2 rounded-full bg-hotfix" /> hotfix

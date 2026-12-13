@@ -42,6 +42,15 @@ async function projectOverview(project) {
     levels: profile?.levels ?? null,
     deployments,
     series: metrics.series,
+    // Each deployment in the window, oldest first, trimmed to what the projects page's dial
+    // draws: one tick per deployment, failures and hotfixes marked.
+    timeline: metrics.timeline.map((d) => ({
+      deployedAt: d.deployedAt,
+      failed: d.failed,
+      isHotfix: d.isHotfix,
+      leadSeconds: d.leadSeconds,
+      recoverySeconds: d.recoverySeconds,
+    })),
     lastDeployment: lastDeployment && {
       environment: lastDeployment.environment,
       status: lastDeployment.status,

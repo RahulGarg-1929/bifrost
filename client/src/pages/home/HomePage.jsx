@@ -1,7 +1,7 @@
+import { SiteFooter } from '../../components/SiteFooter.jsx';
 import { DEMO_ACCOUNT, DORA_LEVEL_LABELS } from '@bifrost/shared';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useLogin, useMe } from '../../api/auth.js';
-import { ApiStatus } from '../../components/ApiStatus.jsx';
 import { BrandMark } from '../../components/BrandMark.jsx';
 import { BridgeHero } from './BridgeHero.jsx';
 import { Alert, Button } from '../../components/ui/index.js';
@@ -81,15 +81,15 @@ export function HomePage() {
             className="pointer-events-none absolute -top-20 left-1/2 -z-10 h-[30rem] w-screen -translate-x-1/2 bg-aurora opacity-80"
           />
           <p className="mx-auto mb-5 flex w-fit items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1 text-xs text-fg-secondary">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-level-high" />
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-ok" />
             Live demo · two projects · 180 days of history
           </p>
           <h1 className="mx-auto max-w-4xl text-[2.6rem] leading-[1.02] font-extrabold text-balance sm:text-[4.2rem]">
             Every deploy{' '}
-            <span className="bg-gradient-to-r from-level-elite to-level-high bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-level-medium to-level-high bg-clip-text text-transparent">
               crosses
             </span>{' '}
-            <span className="bg-gradient-to-r from-level-high via-level-medium to-level-low bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-level-high via-level-elite to-level-elite bg-clip-text text-transparent">
               the bridge.
             </span>
           </h1>
@@ -263,14 +263,7 @@ export function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 text-sm text-fg-subtle">
-          <ApiStatus />
-          <a href={REPO_URL} target="_blank" rel="noreferrer" className="hover:text-fg">
-            Source on GitHub (MIT)
-          </a>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
