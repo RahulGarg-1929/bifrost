@@ -1,0 +1,29 @@
+name: Bug report
+description: Something in Bifrost does not work as described.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Sign in as the demo user
+        2. Open Storefront Web > Deployments
+        3. ...
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: The live demo, Docker, or local development; and the browser.
+  - type: input
+    id: request-id
+    attributes:
+      label: Request id
+      description: For an API error, the `requestId` from the error body or the `X-Request-Id` header.
