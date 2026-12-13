@@ -123,7 +123,7 @@ export function HomePage() {
           <div className="relative mx-auto w-full max-w-7xl">
             <div className="lg:max-w-[min(48rem,58vw)]">
               <p className="mb-6 flex w-fit animate-fade-up items-center gap-2 rounded-full border border-line bg-surface/70 py-1 pr-3 pl-1.5 text-xs text-fg-secondary backdrop-blur">
-                <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-white">
+                <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-canvas">
                   LIVE
                 </span>
                 {showcase

@@ -571,7 +571,9 @@ export function MetricStory({ showcase }) {
                   data-view={chapter.view}
                   className={cx(
                     'flex min-h-[70vh] flex-col justify-center transition-opacity duration-500 lg:min-h-[90vh]',
-                    active ? 'opacity-100' : 'opacity-25',
+                    // Dimming the chapters off screen is a scroll effect: with reduced motion
+                    // every chapter stays fully readable.
+                    active ? 'opacity-100' : 'opacity-25 motion-reduce:opacity-100',
                   )}
                 >
                   <Kicker>
