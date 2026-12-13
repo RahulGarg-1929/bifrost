@@ -80,6 +80,22 @@ describe('PerformanceSummary', () => {
     );
   });
 
+  it('rates one deployment in 30 days as monthly, Medium (regression)', () => {
+    // The API reports 1 in 30 days as 0.23 a week, just under 7 / 30 before rounding.
+    render(
+      <PerformanceSummary
+        metrics={metrics({
+          changeFailRate: { rate: 0, failed: 0, total: 1 },
+          deploymentFrequency: { total: 1, perWeek: 0.23 },
+        })}
+        days={30}
+      />,
+    );
+    expect(summary()).toHaveTextContent('it ships about once a month.');
+    expect(summary()).toHaveTextContent('4 more deployments in 30 days would make it High.');
+    expect(summary()).not.toHaveTextContent('0 more');
+  });
+
   it('says so when every rated metric is elite', () => {
     render(<PerformanceSummary metrics={metrics({ changeFailRate: { rate: 0.03 } })} />);
     expect(summary()).toHaveTextContent('Elite on every rated metric.');

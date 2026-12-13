@@ -23,8 +23,11 @@ function weakness(key, metric) {
     case 'deploymentFrequency': {
       const perWeek = metric.perWeek;
       if (perWeek >= 1) return `it ships ${Math.round(perWeek)} times a week`;
-      return (perWeek * 30) / 7 >= 1
-        ? `it ships about ${Math.round((perWeek * 30) / 7)} times a month`
+      // perWeek comes rounded to two decimals: once a month (7 / 30) arrives as 0.23.
+      const perMonth = Math.round((perWeek * 30) / 7);
+      if (perMonth === 1) return 'it ships about once a month';
+      return perMonth > 1
+        ? `it ships about ${perMonth} times a month`
         : 'it ships less than once a month';
     }
     default:
