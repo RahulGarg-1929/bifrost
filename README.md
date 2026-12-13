@@ -9,7 +9,7 @@ DORA delivery metrics straight from your CI pipeline, rated Elite to Low,<br/>wi
 
 [![CI](https://github.com/RahulGarg-1929/bifrost/actions/workflows/ci.yml/badge.svg)](https://github.com/RahulGarg-1929/bifrost/actions/workflows/ci.yml)
 [![Live demo](https://img.shields.io/badge/live%20demo-bifrost--leu2.onrender.com-8b5cf6?logo=render&logoColor=white)](https://bifrost-leu2.onrender.com)
-![Tests](https://img.shields.io/badge/tests-462%20passing-d5f542)
+![Tests](https://img.shields.io/badge/tests-481%20%2B%2025%20e2e-d5f542)
 ![Node](https://img.shields.io/badge/node-24-5fa04e?logo=nodedotjs&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-8.0-47a248?logo=mongodb&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black)
@@ -33,14 +33,14 @@ quiet spell can take up to a minute while the service wakes.
 
 How this submission meets the brief, and where to check each part.
 
-| The brief asks for               | Where to find it                                                                                                                                                                                                       |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A MERN application               | MongoDB 8 + Mongoose 9, Express 5, React 19, Node 24. One service, deployed and live: <https://bifrost-leu2.onrender.com>                                                                                              |
-| A real problem solved            | [The problem](#the-problem): teams want DORA metrics without a paid analytics platform. One CI step, and the dashboard does the math                                                                                   |
-| 3 to 5 real uses of Code0        | Five activities, summarised [below](#built-with-code0) and written up in full in [docs/CODE0.md](docs/CODE0.md): prompts, what Code0 produced, what I checked and what I corrected                                     |
-| A public repo with a full README | This page: [quick start](#quick-start), [architecture](#architecture), [API](#api), [testing](#testing), [deployment](#deployment), [decisions](#decisions-and-trade-offs) and [known limitations](#known-limitations) |
-| Code quality and testing         | 462 tests (shared, API against a real in-memory MongoDB, React with MSW), ESLint, Prettier and a Docker smoke test on every push. [docs/TESTING.md](docs/TESTING.md) lists what each suite proves                      |
-| Honest use of AI tools           | [AI-assisted development](#ai-assisted-development) says who wrote what, and every Claude-authored commit carries a `Co-Authored-By: Claude` trailer                                                                   |
+| The brief asks for               | Where to find it                                                                                                                                                                                                                                                                 |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A MERN application               | MongoDB 8 + Mongoose 9, Express 5, React 19, Node 24. One service, deployed and live: <https://bifrost-leu2.onrender.com>                                                                                                                                                        |
+| A real problem solved            | [The problem](#the-problem): teams want DORA metrics without a paid analytics platform. One CI step, and the dashboard does the math                                                                                                                                             |
+| 3 to 5 real uses of Code0        | Five activities, summarised [below](#built-with-code0) and written up in full in [docs/CODE0.md](docs/CODE0.md): prompts, what Code0 produced, what I checked and what I corrected                                                                                               |
+| A public repo with a full README | This page: [quick start](#quick-start), [architecture](#architecture), [API](#api), [testing](#testing), [deployment](#deployment), [decisions](#decisions-and-trade-offs) and [known limitations](#known-limitations)                                                           |
+| Code quality and testing         | 481 unit and integration tests (shared, API against a real in-memory MongoDB, React with MSW) plus 25 Playwright browser tests with accessibility scans, ESLint, Prettier and a Docker smoke test on every push. [docs/TESTING.md](docs/TESTING.md) lists what each suite proves |
+| Honest use of AI tools           | [AI-assisted development](#ai-assisted-development) says who wrote what, and every Claude-authored commit carries a `Co-Authored-By: Claude` trailer                                                                                                                             |
 
 **Three things worth a look:**
 
@@ -165,6 +165,10 @@ more frequent deploys, shorter lead times, fewer failures and faster recovery. *
 is steady but slipping a little, and has an incident open right now. The data comes from a seeded
 random generator, so it looks the same on every run. Seeding only ever deletes projects owned by
 the demo account, so it is safe to run against a shared database.
+
+In production the server re-seeds the demo at start-up when its newest deployment is older than
+`DEMO_REFRESH_HOURS` (default 12, `0` turns it off), so the live demo's last 30 days never empty
+out.
 
 Because everyone on the live site shares this account, it can add data but cannot rename or delete
 projects or delete deployments and incidents (the API answers 403), and the app shows a banner
@@ -327,9 +331,19 @@ is skipped until they exist.
 npm test                 # everything
 npm test -w server       # API tests against an in-memory MongoDB
 npm test -w client       # React tests with a mocked network
+npm run build && npm run test:e2e   # Playwright against the real production build
 ```
 
-462 tests: 85 in the shared package, 209 for the API and 168 for the client.
+481 unit and integration tests (88 in the shared package, 212 for the API and 181 for the client)
+and 25 browser end-to-end tests.
+
+**Browser tests in CI.** The **End-to-end tests in a real browser** job runs Playwright against the
+production build and a MongoDB 8 service container, on desktop Chromium and a Pixel 7 screen, with
+axe accessibility scans. The whole loop is covered: guided setup creates a project and key, a CI
+report arrives with that key, the dashboard rates it, a retried report is stored once, and an
+incident blamed on a deployment moves the fail rate. These tests caught a real bug: a project with
+one deployment a month was rated Low while the dashboard said it was on the Medium line, because
+the weekly rate was rounded to two decimals before rating (now Medium).
 
 Server tests drive the real Express app with Supertest against a real (in-memory) MongoDB, so they
 check HTTP responses and database behaviour together. Client tests render real components and
