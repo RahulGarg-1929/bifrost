@@ -102,7 +102,10 @@ function AuthenticatedLayout({ location, logout, onLogout }) {
               {logout.error.message}
             </Alert>
           )}
-          <Outlet />
+          {/* Keyed by project, so moving between projects (or pages) eases the new one in. */}
+          <div key={location.pathname.split('/').slice(0, 3).join('/')} className="animate-page-in">
+            <Outlet />
+          </div>
         </main>
         <SiteFooter className="mt-10" showStatus={false} />
       </div>

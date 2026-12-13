@@ -365,3 +365,29 @@
     transform: translateY(12px);
   }
 }
+
+/* The metric card the dashboard dial is showing (DialRail sets the attribute). */
+[data-dial-on] {
+  border-color: color-mix(in oklch, var(--color-accent) 70%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--color-accent) 40%, transparent),
+    0 18px 50px -22px var(--color-accent);
+}
+[data-dial-rail] section[aria-labelledby] {
+  transition:
+    border-color 0.4s ease-out,
+    box-shadow 0.4s ease-out;
+}
+
+/* A page or tab arriving: a short rise out of a soft blur. */
+@theme {
+  --animate-page-in: page-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-card-in: fade-up 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(4px);
+  }
+}

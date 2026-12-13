@@ -108,7 +108,7 @@ export function HomePage() {
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(55%_50%_at_72%_45%,color-mix(in_oklch,var(--color-accent)_22%,transparent),transparent_70%),radial-gradient(40%_40%_at_95%_95%,color-mix(in_oklch,var(--color-level-elite)_9%,transparent),transparent_70%)]"
           />
-          <div className="mx-auto aspect-square w-full max-w-[22rem] lg:absolute lg:top-[52%] lg:right-[1vw] lg:h-[min(80vh,56vw)] lg:w-auto lg:max-w-none lg:-translate-y-1/2">
+          <div className="mx-auto aspect-square w-full max-w-[22rem] lg:absolute lg:top-[43%] lg:right-[3vw] lg:h-[min(66vh,46vw)] lg:w-auto lg:max-w-none lg:-translate-y-1/2">
             <div
               style={{
                 transform:
