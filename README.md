@@ -501,7 +501,8 @@ widths and an accessibility scan. Details, what that pass found and the bug log 
   failures in the group it blames) before it says anything.
 - **One theme file.** Components use semantic colour names (`bg-surface`, `text-fg-muted`), and
   `client/src/index.css` defines them, so the look can change in one place. Colour is kept for
-  meaning: the four DORA levels are the rainbow's order, which is also the logo.
+  meaning: the levels run from grey-violet (Low) to lime (Elite), red only ever means a failed
+  deployment, and amber marks a hotfix.
 - **A shared demo account that stays intact.** Visitors can explore and add data, but destructive
   actions are refused on the server, not just hidden in the UI.
 
@@ -567,6 +568,13 @@ widths and an accessibility scan. Details, what that pass found and the bug log 
   existing `previous` and new `timeline` values down, and the chart card got `order-3`. Its logic
   is unchanged. The metric cards are not clickable (that would change Code0 logic), so the
   explore panel has its own metric tabs, and the Code0 sign-in form is unchanged.
+- **Ultraviolet pass (Claude Code):** from screen recordings and images I collected, Claude made
+  mock-ups of scroll flows and colour schemes, and built the two I picked: project cards that stack
+  as you scroll, each with a dial of its deployments, and a dashboard whose dial stays pinned beside
+  the metrics and follows the one you read. It also added the Ultraviolet colours, the glowing
+  footer, glossy pills and pointer effects on buttons, all off under reduced motion. The
+  Code0-built dashboard got one layout-only commit that wraps its sections in the dial layout. Its
+  logic is unchanged.
 
 ## License
 
