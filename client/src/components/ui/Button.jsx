@@ -14,6 +14,21 @@ const VARIANTS = {
   ghost: 'text-fg-muted hover:bg-muted hover:text-fg focus-visible:outline-link',
 };
 
+/**
+ * Writes the pointer position into CSS variables for the hover effects in index.css
+ * (btn-pixels, btn-goo). No React state, so moving the mouse never re-renders.
+ */
+function trackPointer(event) {
+  const box = event.currentTarget.getBoundingClientRect();
+  const x = event.clientX - box.left;
+  const y = event.clientY - box.top;
+  const style = event.currentTarget.style;
+  style.setProperty('--mx', `${x}px`);
+  style.setProperty('--my', `${y}px`);
+  style.setProperty('--dx', `${Math.round(x - box.width / 2)}`);
+  style.setProperty('--dy', `${Math.round(y - box.height / 2)}`);
+}
+
 const SIZES = {
   sm: 'h-8 px-3 text-[13px] [&_svg]:size-3.5',
   md: 'h-9 px-3.5 text-sm [&_svg]:size-4',
@@ -34,8 +49,10 @@ export function Button({
   disabled,
   className,
   children,
+  onPointerMove,
   ...props
 }) {
+  const effect = size === 'icon' ? 'btn-goo' : variant === 'primary' ? 'btn-pixels' : null;
   return (
     <button
       type={type}
@@ -49,8 +66,13 @@ export function Button({
         'disabled:cursor-not-allowed disabled:opacity-60',
         VARIANTS[variant],
         SIZES[size],
+        effect,
         className,
       )}
+      onPointerMove={(event) => {
+        if (effect) trackPointer(event);
+        onPointerMove?.(event);
+      }}
       {...props}
     >
       {isLoading && <Spinner />}
