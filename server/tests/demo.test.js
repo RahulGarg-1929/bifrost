@@ -5,7 +5,7 @@ import { createApp } from '../src/app.js';
 import { generateHistory } from '../src/demo/history.js';
 import { DEMO_PROJECTS } from '../src/demo/profiles.js';
 import { createRng } from '../src/demo/random.js';
-import { seedDemo } from '../src/demo/seedDemo.js';
+import { refreshDemoIfStale, seedDemo } from '../src/demo/seedDemo.js';
 import { computeDoraMetrics, DAY_MS } from '../src/modules/metrics/dora.js';
 import { Deployment } from '../src/modules/deployments/deployment.model.js';
 import { Project } from '../src/modules/projects/project.model.js';
@@ -142,5 +142,45 @@ describe('seedDemo', () => {
 
     const res = await agent.get('/api/v1/projects').expect(200);
     expect(res.body.data.map((p) => p.name)).toEqual(['Mine']);
+  });
+});
+
+describe('refreshDemoIfStale', () => {
+  const HOUR_MS = 60 * 60 * 1000;
+  const demoProjectIds = async () => {
+    const projects = await Project.find({ slug: { $in: ['storefront-web', 'checkout-api'] } });
+    return projects.map((project) => String(project._id)).sort();
+  };
+
+  it('does nothing when there is no demo account', async () => {
+    expect(await refreshDemoIfStale({ maxAgeHours: 12, now })).toEqual({
+      refreshed: false,
+      latest: null,
+    });
+    expect(await Project.countDocuments()).toBe(0);
+  });
+
+  it('leaves a fresh demo alone and re-seeds a stale one up to now', async () => {
+    // Seeded three days ago: the real clock, since the models refuse dates in the future.
+    const realNow = new Date();
+    await seedDemo({ now: new Date(realNow.getTime() - 3 * DAY_MS) });
+    const before = await demoProjectIds();
+    const seededLatest = (await Deployment.findOne().sort({ deployedAt: -1 })).deployedAt;
+    const ageHours = (realNow - seededLatest) / HOUR_MS;
+
+    // Younger than the limit: untouched.
+    const fresh = await refreshDemoIfStale({ maxAgeHours: Math.ceil(ageHours) + 1, now: realNow });
+    expect(fresh).toEqual({ refreshed: false, latest: seededLatest });
+    expect(await demoProjectIds()).toEqual(before);
+
+    // Older than the limit: rebuilt, with history running up to now.
+    const stale = await refreshDemoIfStale({ maxAgeHours: 12, now: realNow });
+    expect(stale.refreshed).toBe(true);
+    const after = await demoProjectIds();
+    expect(after).toHaveLength(2);
+    expect(after).not.toEqual(before);
+    const newest = await Deployment.findOne().sort({ deployedAt: -1 });
+    expect(newest.deployedAt.getTime()).toBeGreaterThan(seededLatest.getTime() + DAY_MS);
+    expect(newest.deployedAt.getTime()).toBeLessThanOrEqual(realNow.getTime());
   });
 });

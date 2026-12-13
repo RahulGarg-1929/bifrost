@@ -58,3 +58,29 @@ export async function seedDemo({ now = new Date(), days = 180 } = {}) {
 
   return { email: DEMO_ACCOUNT.email, projects };
 }
+
+/**
+ * Re-seeds the demo when its newest deployment is older than `maxAgeHours`, so the live
+ * demo never goes stale: the history is generated relative to "now", and without this the
+ * last 30 days would empty out day by day after the last seed. Does nothing when there is
+ * no demo account yet (seeding the first time stays a deliberate `npm run seed`).
+ *
+ * Returns { refreshed, latest } so the caller can log what happened.
+ */
+export async function refreshDemoIfStale({ maxAgeHours, now = new Date() }) {
+  const user = await User.findOne({ email: DEMO_ACCOUNT.email }).select('_id').lean();
+  if (!user) return { refreshed: false, latest: null };
+
+  const projectIds = await Project.find({ ownerId: user._id }).distinct('_id');
+  const newest = await Deployment.findOne({ projectId: { $in: projectIds } })
+    .sort({ deployedAt: -1 })
+    .select('deployedAt')
+    .lean();
+  const latest = newest?.deployedAt ?? null;
+
+  if (latest && now.getTime() - latest.getTime() < maxAgeHours * 60 * 60 * 1000) {
+    return { refreshed: false, latest };
+  }
+  await seedDemo({ now });
+  return { refreshed: true, latest };
+}

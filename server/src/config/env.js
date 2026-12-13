@@ -22,6 +22,9 @@ const envSchema = z
     // Commit SHA of the running build. Render sets RENDER_GIT_COMMIT automatically;
     // Docker builds can pass GIT_COMMIT. Exposed by /healthz so CI can confirm a deploy.
     GIT_COMMIT: z.string().optional(),
+    // In production, re-seed the shared demo at start-up when its newest deployment is older
+    // than this many hours, so its "last 30 days" never empties out. 0 turns it off.
+    DEMO_REFRESH_HOURS: z.coerce.number().int().min(0).default(12),
     RENDER_GIT_COMMIT: z.string().optional(),
   })
   .transform(({ GIT_COMMIT, RENDER_GIT_COMMIT, COOKIE_SECURE, ...rest }) => ({
