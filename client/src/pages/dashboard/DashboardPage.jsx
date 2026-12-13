@@ -6,6 +6,7 @@ import { Alert, Button, Card, SelectField, Spinner } from '../../components/ui/i
 import { cx } from '../../components/ui/cx.js';
 import { defaultEnvironment } from '../deployments/labels.js';
 import { DeploymentsChart } from './DeploymentsChart.jsx';
+import { DialRail } from './DialRail.jsx';
 import { InsightsPanel } from './InsightsPanel.jsx';
 import { MetricCard } from './MetricCard.jsx';
 import { METRIC_CARDS } from './metricCards.js';
@@ -130,29 +131,31 @@ export function DashboardPage() {
               </p>
             </Card>
           ) : (
-            <>
-              <PerformanceSummary
-                metrics={data.metrics}
-                previous={data.previous}
-                days={data.days}
-                trend={data.trend}
-                timeline={data.timeline}
-              />
-              <InsightsPanel insights={data.insights} />
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 xl:grid-cols-5 xl:gap-y-0">
-                {METRIC_CARDS.map((card, index) => (
-                  <MetricCard
-                    key={card.key}
-                    className={CARD_SPANS[index]}
-                    card={card}
-                    metric={data.metrics[card.key]}
-                    previous={data.previous?.[card.key]}
-                    days={data.days}
-                  />
-                ))}
+            <DialRail data={data}>
+              <div className="flex flex-col gap-6">
+                <PerformanceSummary
+                  metrics={data.metrics}
+                  previous={data.previous}
+                  days={data.days}
+                  trend={data.trend}
+                  timeline={data.timeline}
+                />
+                <InsightsPanel insights={data.insights} />
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 xl:grid-cols-5 xl:gap-y-0">
+                  {METRIC_CARDS.map((card, index) => (
+                    <MetricCard
+                      key={card.key}
+                      className={CARD_SPANS[index]}
+                      card={card}
+                      metric={data.metrics[card.key]}
+                      previous={data.previous?.[card.key]}
+                      days={data.days}
+                    />
+                  ))}
+                </div>
+                <DeploymentsChart series={data.series} days={data.days} />
               </div>
-              <DeploymentsChart series={data.series} days={data.days} />
-            </>
+            </DialRail>
           )}
         </div>
       )}
