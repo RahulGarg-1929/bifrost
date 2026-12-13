@@ -71,6 +71,15 @@ describe('GET /api/v1/projects/overview', () => {
       },
       openIncidents: 1,
     });
+    // The one production deployment in the window, trimmed for the dial.
+    expect(overview.timeline).toHaveLength(1);
+    expect(overview.timeline[0]).toEqual({
+      deployedAt: expect.any(String),
+      failed: expect.any(Boolean),
+      isHotfix: false,
+      leadSeconds: overview.timeline[0].leadSeconds,
+      recoverySeconds: overview.timeline[0].recoverySeconds,
+    });
     // One deployment in 30 days is under one a month: Low, and frequency is the constraint.
     expect(overview.level).toBe('low');
     expect(overview.constraint).toBe('deploymentFrequency');
