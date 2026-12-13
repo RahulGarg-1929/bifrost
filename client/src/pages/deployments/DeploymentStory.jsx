@@ -9,10 +9,10 @@ const seconds = (from, to) => (new Date(to) - new Date(from)) / 1000;
 // The colour of a link between two steps: lead time in blue, trouble in red, the fix in
 // violet, recovery in green. Full class names, for Tailwind.
 const LINK_TONES = {
-  lead: 'bg-level-elite text-level-elite',
-  bad: 'bg-level-low text-level-low',
+  lead: 'bg-series text-link',
+  bad: 'bg-bad text-bad',
   fix: 'bg-hotfix text-hotfix',
-  ok: 'bg-level-high text-level-high',
+  ok: 'bg-ok text-ok',
 };
 
 /**
@@ -114,12 +114,7 @@ export function DeploymentStory({ projectId, deployment }) {
               style={{ animationDelay: `${index * 90}ms` }}
               className="min-w-0 animate-drop md:max-w-52 md:shrink-0"
             >
-              <p
-                className={cx(
-                  'text-[11px]',
-                  step.tone === 'bad' ? 'text-level-low' : 'text-fg-faint',
-                )}
-              >
+              <p className={cx('text-[11px]', step.tone === 'bad' ? 'text-bad' : 'text-fg-faint')}>
                 {step.label}
               </p>
               {step.time && (

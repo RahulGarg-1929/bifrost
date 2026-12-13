@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useLogout, useMe } from '../api/auth.js';
 import { isUnauthenticated } from '../api/errors.js';
 import { Sidebar } from './Sidebar.jsx';
+import { SiteFooter } from './SiteFooter.jsx';
 import { Alert, Spinner } from './ui/index.js';
 
 export function Layout() {
@@ -103,6 +104,7 @@ function AuthenticatedLayout({ location, logout, onLogout }) {
           )}
           <Outlet />
         </main>
+        <SiteFooter className="mt-10" showStatus={false} />
       </div>
     </div>
   );

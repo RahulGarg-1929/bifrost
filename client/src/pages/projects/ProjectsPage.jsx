@@ -125,7 +125,7 @@ function Totals({ overview }) {
         value={openIncidents}
         tone={openIncidents > 0 ? 'text-bad' : undefined}
       />
-      <Total label="Rated Low" value={atRisk} tone={atRisk > 0 ? 'text-level-low' : undefined} />
+      <Total label="Rated Low" value={atRisk} tone={atRisk > 0 ? 'text-bad' : undefined} />
     </dl>
   );
 }

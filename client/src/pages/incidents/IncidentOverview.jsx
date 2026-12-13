@@ -45,16 +45,16 @@ function OpenIncident({ projectId, incident }) {
   return (
     <section
       aria-label={`Open incident: ${incident.title}`}
-      className="animate-unfold rounded-2xl border border-level-low/50 bg-gradient-to-r from-level-low/18 to-level-low/5 px-5 py-4"
+      className="animate-unfold rounded-2xl border border-bad/50 bg-gradient-to-r from-bad/18 to-bad/5 px-5 py-4"
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         {/* The dot keeps pulsing until someone resolves it. */}
         <span
           aria-hidden="true"
-          className="size-3 shrink-0 animate-ping-soft rounded-full bg-level-low text-level-low"
+          className="size-3 shrink-0 animate-ping-soft rounded-full bg-bad text-bad"
         />
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold tracking-wide text-level-low uppercase">
+          <p className="text-[11px] font-semibold tracking-wide text-bad uppercase">
             Open · {incident.severity} · {incident.environment}
           </p>
           <h3 className="font-display text-lg font-bold tracking-tight text-fg">

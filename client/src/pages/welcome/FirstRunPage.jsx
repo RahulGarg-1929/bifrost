@@ -48,7 +48,7 @@ export function FirstRunPage() {
             key={index}
             className={cx(
               'h-1 flex-1 rounded-full transition-colors duration-500',
-              index < step ? 'bg-level-high' : 'bg-muted',
+              index < step ? 'bg-ok' : 'bg-muted',
             )}
           />
         ))}
@@ -113,9 +113,7 @@ function GoalStep({ goal, onPick, onNext }) {
               onClick={() => onPick(option)}
               className={cx(
                 'relative flex h-28 flex-col justify-between overflow-hidden rounded-2xl border p-4 text-left transition-[border-color,background-color,translate] duration-200 hover:-translate-y-0.5',
-                isOn
-                  ? 'border-level-high bg-level-high/8'
-                  : 'border-line bg-surface hover:border-line-strong',
+                isOn ? 'border-ok bg-ok/8' : 'border-line bg-surface hover:border-line-strong',
               )}
             >
               <span className="font-display text-lg font-bold text-fg">{option.label}</span>
@@ -131,7 +129,7 @@ function GoalStep({ goal, onPick, onNext }) {
                     style={{ animationDelay: `${index * 25}ms` }}
                     className={cx(
                       'size-1.5 rounded-full',
-                      isOn ? 'animate-drop bg-level-high' : 'bg-fg-faint',
+                      isOn ? 'animate-drop bg-ok' : 'bg-fg-faint',
                     )}
                   />
                 ))}
@@ -141,8 +139,8 @@ function GoalStep({ goal, onPick, onNext }) {
         })}
       </div>
       {goal && (
-        <p className="mt-4 animate-unfold rounded-xl border border-level-high/40 bg-level-high/8 px-4 py-3 text-sm text-fg-secondary">
-          Your first goal: <strong className="text-level-high">{goal.goal}</strong>. {goal.why}
+        <p className="mt-4 animate-unfold rounded-xl border border-ok/40 bg-ok/8 px-4 py-3 text-sm text-fg-secondary">
+          Your first goal: <strong className="text-ok">{goal.goal}</strong>. {goal.why}
         </p>
       )}
       <Button className="mt-6" disabled={!goal} onClick={onNext}>
@@ -199,7 +197,7 @@ function ProjectStep({ onCreated }) {
                 onClick={() => toggle(environment)}
                 className={cx(
                   'h-8 rounded-full px-3.5 text-[13px] font-semibold transition-colors',
-                  isOn ? 'bg-level-high text-canvas' : 'bg-muted text-fg-subtle hover:text-fg',
+                  isOn ? 'bg-ok text-canvas' : 'bg-muted text-fg-subtle hover:text-fg',
                 )}
               >
                 {environment}
@@ -318,8 +316,8 @@ function ListenStep({ project, onFirst }) {
       </Heading>
       <div className="mt-6 flex flex-col items-center gap-3 rounded-2xl border border-line bg-surface py-8">
         <span aria-hidden="true" className="relative grid size-16 place-items-center">
-          <span className="absolute inset-0 animate-ping-soft rounded-full text-level-high" />
-          <span className="size-4 rounded-full bg-level-high" />
+          <span className="absolute inset-0 animate-ping-soft rounded-full text-ok" />
+          <span className="size-4 rounded-full bg-ok" />
         </span>
         <p role="status" className="font-semibold text-fg">
           Waiting on {project.name}
@@ -366,7 +364,7 @@ function Task({ done = false, active = false, children }) {
         aria-hidden="true"
         className={cx(
           'size-4 shrink-0',
-          done && 'text-level-high',
+          done && 'text-ok',
           active && 'animate-spin text-level-medium',
         )}
       />
@@ -401,7 +399,7 @@ function CelebrateStep({ project, deployment, goal }) {
         )}
         {goal && (
           <p className="mt-3 text-sm text-fg-subtle">
-            Your goal is to <span className="font-semibold text-level-high">{goal.goal}</span>. The
+            Your goal is to <span className="font-semibold text-ok">{goal.goal}</span>. The
             dashboard tracks it from here.
           </p>
         )}
