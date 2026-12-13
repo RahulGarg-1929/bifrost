@@ -1,5 +1,6 @@
 // Builds a realistic deployment and incident history for one demo project, as plain objects.
 // Nothing here touches the database, so the output can be tested directly.
+import { createRng } from './random.js';
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -24,10 +25,22 @@ function severity(rng) {
 }
 
 /**
+ * The random numbers for one calendar day of one project. Each day draws from its own
+ * sequence, seeded by its date, rather than all days sharing one sequence from the first day.
+ * With one sequence, the weekday the demo happened to be seeded on reshuffled every draw,
+ * and a Sunday seed turned Storefront Web from Medium to Low. Per-day draws make a re-seed
+ * a day later a small change, so the live demo (which re-seeds itself) tells the same story.
+ */
+export function rngForDay(seed, dayStartMs) {
+  const dayNumber = Math.floor(dayStartMs / DAY_MS);
+  return createRng((Math.imul(seed, 0x9e3779b1) ^ Math.imul(dayNumber, 0x85ebca6b)) >>> 0);
+}
+
+/**
  * @returns {{ deployments: object[], incidents: object[] }} deployments sorted oldest first;
  *   an incident's `deploymentIndex` points into `deployments` (undefined when not linked).
  */
-export function generateHistory({ profile, rng, now, days }) {
+export function generateHistory({ profile, now, days }) {
   const events = [];
   const incidents = [];
   let runId = profile.firstRunId;
@@ -52,6 +65,7 @@ export function generateHistory({ profile, rng, now, days }) {
   };
 
   for (let day = firstDay; day <= now.getTime(); day += DAY_MS) {
+    const rng = rngForDay(profile.seed, day);
     const progress = (day - firstDay) / (days * DAY_MS); // 0 at the start, 1 today
     const weekday = ![0, 6].includes(new Date(day).getUTCDay());
     const count = rng.poisson(

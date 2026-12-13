@@ -9,7 +9,6 @@ import { Project } from '../modules/projects/project.model.js';
 import { createProject, deleteProject } from '../modules/projects/projects.service.js';
 import { generateHistory } from './history.js';
 import { DEMO_PROJECTS } from './profiles.js';
-import { createRng } from './random.js';
 
 /**
  * Creates (or rebuilds) the demo account with two projects and `days` days of history.
@@ -29,7 +28,7 @@ export async function seedDemo({ now = new Date(), days = 180 } = {}) {
     const project = await createProject(user._id, profile.project);
     await createApiKey(project, user._id, { name: 'GitHub Actions' });
 
-    const history = generateHistory({ profile, rng: createRng(profile.seed), now, days });
+    const history = generateHistory({ profile, now, days });
     const ids = history.deployments.map(() => new mongoose.Types.ObjectId());
 
     await Deployment.insertMany(
