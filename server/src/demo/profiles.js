@@ -16,7 +16,7 @@ export const DEMO_PROJECTS = [
     deploysPerWeekday: { old: 0.8, new: 2.6 },
     deploysPerWeekendDay: 0.15,
     leadTimeHours: { old: 40, new: 5 },
-    failureRate: { old: 0.3, new: 0.08 },
+    failureRate: { old: 0.3, new: 0.05 },
     // Big, stale changes are what used to break; shipping smaller is what made it better.
     staleChangeRisk: 2.5,
     recoveryMinutes: { old: 160, new: 35 },

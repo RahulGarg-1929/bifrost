@@ -1,4 +1,4 @@
-import { DEMO_ACCOUNT } from '@bifrost/shared';
+import { DEMO_ACCOUNT, doraProfile } from '@bifrost/shared';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
@@ -12,8 +12,7 @@ import { Project } from '../src/modules/projects/project.model.js';
 import { signedInAgent } from './helpers/auth.js';
 
 const now = new Date('2026-12-12T09:00:00Z');
-const history = (profile) =>
-  generateHistory({ profile, rng: createRng(profile.seed), now, days: 180 });
+const history = (profile) => generateHistory({ profile, now, days: 180 });
 
 describe('createRng', () => {
   it('gives the same numbers for the same seed', () => {
@@ -142,6 +141,43 @@ describe('seedDemo', () => {
 
     const res = await agent.get('/api/v1/projects').expect(200);
     expect(res.body.data.map((p) => p.name)).toEqual(['Mine']);
+  });
+});
+
+describe('the demo story over time', () => {
+  // Rates the production environment of one project for a seed on `seedDay`, the way the
+  // dashboard does right after a seed.
+  const levelOn = (profile, seedDay) => {
+    const day = new Date(seedDay);
+    const { deployments, incidents } = generateHistory({ profile, now: day, days: 180 });
+    const production = profile.project.environments.at(-1);
+    const withIds = deployments.map((d, index) => ({ ...d, _id: index }));
+    const byDeployment = new Map();
+    for (const incident of incidents) {
+      if (incident.deploymentIndex === undefined) continue;
+      const key = String(incident.deploymentIndex);
+      byDeployment.set(key, [...(byDeployment.get(key) ?? []), incident]);
+    }
+    const to = new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate() + 1));
+    const metrics = computeDoraMetrics({
+      deployments: withIds.filter((d) => d.environment === production),
+      incidentsByDeployment: byDeployment,
+      from: new Date(to - 30 * DAY_MS),
+      to,
+    });
+    return doraProfile(metrics).overall;
+  };
+
+  // Regression: one random sequence from the first day meant the day of the seed reshuffled
+  // everything, and a Sunday seed dropped Storefront Web to Low. The live demo re-seeds
+  // itself, so its story has to hold whichever day that happens.
+  it('keeps Storefront Web at Medium and Checkout API at High for weeks of re-seeds', () => {
+    const [checkout, storefront] = DEMO_PROJECTS;
+    for (let offset = 0; offset < 21; offset += 1) {
+      const seedDay = Date.UTC(2026, 11, 12, 11) + offset * DAY_MS;
+      expect(levelOn(storefront, seedDay), new Date(seedDay).toISOString()).toBe('medium');
+      expect(levelOn(checkout, seedDay), new Date(seedDay).toISOString()).toBe('high');
+    }
   });
 });
 
