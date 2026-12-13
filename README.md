@@ -1,59 +1,95 @@
+<div align="center">
+
+<img src="docs/assets/logo.svg" width="88" alt="" />
+
 # Bifrost
 
-**The bridge from commit to production.** Bifrost tracks the DORA delivery metrics of your
-projects straight from your CI pipeline: every deployment is reported through a per-project API
-key, production incidents are logged in two clicks, and a dashboard shows how fast you ship and
-how often you break things, compared with the previous period.
+**Every deploy crosses the bridge.**<br/>
+DORA delivery metrics straight from your CI pipeline, rated Elite to Low,<br/>with the one metric that holds your team back.
 
 [![CI](https://github.com/RahulGarg-1929/bifrost/actions/workflows/ci.yml/badge.svg)](https://github.com/RahulGarg-1929/bifrost/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/live%20demo-bifrost--leu2.onrender.com-8b5cf6?logo=render&logoColor=white)](https://bifrost-leu2.onrender.com)
+![Tests](https://img.shields.io/badge/tests-462%20passing-d5f542)
+![Node](https://img.shields.io/badge/node-24-5fa04e?logo=nodedotjs&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-8.0-47a248?logo=mongodb&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=black)
+[![License: MIT](https://img.shields.io/badge/license-MIT-9c8fae)](LICENSE)
 
-**Live demo:** <https://bifrost-leu2.onrender.com>. Click "Log in as the demo user" (or use
-`demo@bifrost.dev` / `bifrost-demo`) to see two projects with 180 days of history. It runs on
-Render's free plan, so the first request after a quiet spell can take up to a minute while the
-service wakes up.
+[**Live demo**](https://bifrost-leu2.onrender.com) ·
+[Code0 activities](docs/CODE0.md) ·
+[API reference](docs/API.md) ·
+[Testing](docs/TESTING.md)
 
-![Bifrost dashboard: Storefront Web, production, last 30 days. The headline names what holds the project back, a ladder shows its DORA level and what the next level takes, and a chart explains the change fail rate deploy by deploy](docs/screenshots/dashboard.png)
+<img src="docs/screenshots/demo.gif" alt="A tour of Bifrost: the front page, the demo's projects, a dashboard that names the metric holding the project back, the explore panel, a deployment's change story and the incidents page" width="100%" />
 
-### Highlights
+</div>
+
+**Try it in 30 seconds:** open the [live demo](https://bifrost-leu2.onrender.com) and click
+**Explore the live demo** (or sign in with `demo@bifrost.dev` / `bifrost-demo`). Two projects,
+180 days of history, no sign-up. It runs on Render's free plan, so the very first request after a
+quiet spell can take up to a minute while the service wakes.
+
+## For reviewers
+
+How this submission meets the brief, and where to check each part.
+
+| The brief asks for               | Where to find it                                                                                                                                                                                                       |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A MERN application               | MongoDB 8 + Mongoose 9, Express 5, React 19, Node 24. One service, deployed and live: <https://bifrost-leu2.onrender.com>                                                                                              |
+| A real problem solved            | [The problem](#the-problem): teams want DORA metrics without a paid analytics platform. One CI step, and the dashboard does the math                                                                                   |
+| 3 to 5 real uses of Code0        | Five activities, summarised [below](#built-with-code0) and written up in full in [docs/CODE0.md](docs/CODE0.md): prompts, what Code0 produced, what I checked and what I corrected                                     |
+| A public repo with a full README | This page: [quick start](#quick-start), [architecture](#architecture), [API](#api), [testing](#testing), [deployment](#deployment), [decisions](#decisions-and-trade-offs) and [known limitations](#known-limitations) |
+| Code quality and testing         | 462 tests (shared, API against a real in-memory MongoDB, React with MSW), ESLint, Prettier and a Docker smoke test on every push. [docs/TESTING.md](docs/TESTING.md) lists what each suite proves                      |
+| Honest use of AI tools           | [AI-assisted development](#ai-assisted-development) says who wrote what, and every Claude-authored commit carries a `Co-Authored-By: Claude` trailer                                                                   |
+
+**Three things worth a look:**
+
+1. **It measures itself.** After CI passes on `main`, Render deploys the commit and the
+   [Report deployment](.github/workflows/report-deploy.yml) workflow posts it to the live app's
+   own ingest API. Bifrost's dashboard shows Bifrost's own lead time and deploy frequency.
+2. **Retries can never double count.** Each CI report carries an `externalId` backed by a unique
+   index; the server inserts first and lets the index reject duplicates, and a test fires 8
+   simultaneous retries to prove exactly one is stored.
+3. **It explains its numbers.** Every rated metric shows how it was worked out ("12 of 45
+   deployments failed"), the DORA level it earns, and what the next level takes ("3 fewer failed
+   deployments out of 45 would make it Medium").
+
+## Highlights
 
 - **All five DORA metrics, rated.** Deployment frequency, lead time, change fail rate, recovery
-  time and rework rate over 30 or 90 days, compared with the period before. Each rated metric gets
-  an Elite, High, Medium or Low level against the DORA 2024 benchmarks. The dashboard opens with
-  a plain finding ("Failed deployments hold Storefront Web at Medium"), a Low-to-Elite ladder and
-  what the next level takes ("1 fewer failed deployment out of 67 would make it High").
-- **Numbers that explain themselves.** Pick a metric and its chart shows this window against the
-  last one and the next level's target, a strip with one tick per deployment (failures in red),
-  and how the number is worked out ("10 of 60: 5 failed or rolled back, 5 caused an incident").
+  time and rework rate over 30 or 90 days, compared with the period before, each rated Elite,
+  High, Medium or Low against the DORA 2024 benchmarks.
+- **A finding, not just a chart.** The dashboard opens with a plain headline ("Ships at Elite
+  speed, but 1 in 4 deployments fails"), a Low-to-Elite ladder and a dial pinned beside the
+  metrics that follows the one you are reading.
+- **Numbers that explain themselves.** The explore panel shows each metric against the last
+  window and the next level's target, a strip with one tick per deployment (failures in red), and
+  the working ("10 of 60: 5 failed or rolled back, 5 caused an incident").
 - **Every change has a story.** Open a deployment to see its trail: committed, deployed, the
   incident it caused, the hotfix and the recovery, or "shipped cleanly".
-- **Every project at a glance.** The projects page shows each project's level, its four rated
-  metrics, the last deployment, any open incident and which metric is closest to the next level,
-  all computed from real data (a project with no deployments says so instead of getting a level).
-- **Incidents at a glance.** Open incidents sit at the top with a pulsing alarm, a way to link
-  the deployment that caused them and a resolve button, above a 30-day summary by severity.
+- **Every project at a glance.** Project cards stack as you scroll, each with its level, its
+  metrics, a dial of its deployments, the last deploy, any open incident and the metric closest to
+  the next level.
+- **Incidents at a glance.** Open incidents sit at the top with a live alarm, a way to link the
+  deployment that caused them and a resolve button, above a 30-day summary by severity.
 - **A guided first run.** A new account is walked through five steps: a goal, a project, an API
   key with the CI snippet, a live wait for the first deployment, and a small celebration.
-- **What stands out.** A few plain rules look for patterns behind the numbers (a weekday that
-  fails more, changes that waited over a day failing more, one recovery that took most of the
-  time) and stay quiet when there are too few deployments to tell a pattern from luck.
-- **A live DORA badge for your README.** Opt in per project and paste one line of Markdown;
-  the badge shows the current level, never the numbers.
-- **One step in any CI pipeline.** Deployments arrive through a per-project API key (stored only
-  as a hash), and each one has an `externalId`, so a retried CI job never counts a deploy twice.
-- **Bifrost measures itself.** After CI passes on `main`, Render deploys the new commit and the
-  [Report deployment](.github/workflows/report-deploy.yml) workflow sends it to the live app's
-  ingest API, like any other team's pipeline would.
+- **What stands out.** Plain rules look for patterns behind the numbers (a weekday that fails
+  more, changes that waited over a day failing more) and stay quiet when there are too few
+  deployments to tell a pattern from luck.
+- **A live DORA badge for your README.** Opt in per project and paste one line of Markdown; the
+  badge shows the current level, never the numbers.
+- **One step in any CI pipeline.** A per-project API key (stored only as a SHA-256 hash) and an
+  idempotent ingest endpoint.
 - **Shipped like a production service.** Deploys only after CI is green, a `/readyz` health check
-  that pings the database, a non-root Docker image, and hashed assets cached for a year.
-- **462 tests** across the shared package, the API (against a real in-memory MongoDB) and the
-  React client, run with lint, format check and a Docker smoke test on every push.
-- **Built partly with Frigga's Code0.** The login and the dashboard were built with Code0; five
-  activities are documented in [docs/CODE0.md](docs/CODE0.md).
+  that pings the database, a non-root Docker image, structured logs with request ids, rate limits,
+  and hashed assets cached for a year.
 
 <details>
-<summary>More screenshots</summary>
+<summary><b>More screenshots</b></summary>
 
 ![The front page](docs/screenshots/landing.png)
+![A dashboard: the finding, the DORA level ladder and the dial pinned beside the metrics](docs/screenshots/dashboard.png)
 ![All projects, each with its level, metrics and the one closest to the next level](docs/screenshots/projects.png)
 ![The dashboard's explore panel: lead time against the last window and the target](docs/screenshots/explore.png)
 ![The deployments list with one deployment's change story open](docs/screenshots/deployments.png)
@@ -64,13 +100,20 @@ service wakes up.
 
 </details>
 
+## Contents
+
+[The problem](#the-problem) · [Quick start](#quick-start) · [Tech stack](#tech-stack) ·
+[Architecture](#architecture) · [API](#api) · [Deployment](#deployment) · [Testing](#testing) ·
+[Decisions and trade-offs](#decisions-and-trade-offs) · [Known limitations](#known-limitations) ·
+[Built with Code0](#built-with-code0) · [AI-assisted development](#ai-assisted-development)
+
 ## The problem
 
 Small engineering teams want to know whether they are shipping faster and breaking less over
 time. The standard yardstick is [DORA's delivery metrics](https://dora.dev/guides/dora-metrics/),
 but teams usually only get them from paid analytics platforms or a spreadsheet nobody updates.
-Bifrost is a small, self-hostable tracker: one step in CI records each deploy, and the dashboard
-does the math.
+Bifrost is a small, self-hostable tracker: one step in CI records each deploy, incidents are
+logged in two clicks, and the dashboard does the math and says what to improve next.
 
 ## Quick start
 
@@ -201,239 +244,54 @@ bifrost/
 │   ├── pages/                 home, auth, projects, deployments, incidents,
 │   │                          dashboard, settings
 │   └── test/                  MSW server, render helper
-└── docs/                      CODE0.md, TESTING.md, screenshots
+└── docs/                      CODE0.md, API.md, TESTING.md, screenshots
 ```
 
 ## API
 
-All JSON. Versioned routes live under `/api/v1`; health checks sit at the root.
+All JSON, versioned under `/api/v1`, with one error shape everywhere
+(`{ error: { code, message, details, requestId } }`). The full reference, with every body, query
+and response, is in **[docs/API.md](docs/API.md)**.
 
-| Method | Path       | Purpose                                                      |
-| ------ | ---------- | ------------------------------------------------------------ |
-| GET    | `/healthz` | Liveness: the process is up. Includes the running commit SHA |
-| GET    | `/readyz`  | Readiness: MongoDB answers a ping. 503 when it does not      |
-| GET    | `/api/v1`  | API name and version                                         |
+| Area            | Routes                                                               | Notes                                                                                     |
+| --------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Health          | `GET /healthz`, `GET /readyz`                                        | Readiness pings MongoDB and answers 503 when it cannot                                    |
+| Auth            | `POST /auth/register`, `/auth/login`, `/auth/logout`, `GET /auth/me` | JWT in an httpOnly, SameSite=Lax cookie; 20 attempts per IP per 15 minutes                |
+| Projects        | CRUD on `/projects`, plus `GET /projects/overview`                   | Another user's project answers 404, not 403, so ids cannot be probed                      |
+| API keys        | `GET`, `POST`, `DELETE /projects/:id/api-keys`                       | The key is shown once; only its SHA-256 hash is stored                                    |
+| CI ingest       | `POST /ingest/deployments` with `Authorization: Bearer bfr_...`      | Idempotent on `externalId`: 201 first time, 200 with `Idempotent-Replayed: true` on retry |
+| Deployments     | CRUD on `/projects/:id/deployments`, plus `/:id/story`               | Paged and filterable by environment, status and date range                                |
+| Incidents       | CRUD on `/projects/:id/incidents`, plus `/summary`                   | Status is derived from `resolvedAt`, so the two can never disagree                        |
+| DORA metrics    | `GET /projects/:id/metrics?days=30\|90&environment=...`              | This window and the one before, trend steps, daily series, insights and a deploy timeline |
+| Badge, showcase | `GET /badges/:projectId/dora.svg`, `GET /showcase`                   | The only public routes: opt-in, rate limited and cached                                   |
 
-### Auth
+### How the metrics are measured
 
-Sessions are a signed JWT in an httpOnly, SameSite=Lax cookie (`bifrost_session`, 7 days).
-Register and login are limited to 20 attempts per IP every 15 minutes.
+| Metric                          | How Bifrost measures it                                                                                                                                                |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deployment frequency            | Deployments in the window, and per week.                                                                                                                               |
+| Change lead time                | Median of commit to deploy, for successful deployments that sent `committedAt`.                                                                                        |
+| Change fail rate                | Failed deployments / all deployments. A deployment failed if its status is `failed` or `rolled_back`, or an incident blames it.                                        |
+| Failed deployment recovery time | Median time to recover: first incident start to last resolution, or without incidents, until the next healthy deployment. Unrecovered failures are counted, not timed. |
+| Deployment rework rate          | Hotfix (unplanned) deployments / all deployments.                                                                                                                      |
 
-| Method | Path                    | Body                        | Success                        |
-| ------ | ----------------------- | --------------------------- | ------------------------------ |
-| POST   | `/api/v1/auth/register` | `{ name, email, password }` | 201 `{ data: user }` + cookie  |
-| POST   | `/api/v1/auth/login`    | `{ email, password }`       | 200 `{ data: user }` + cookie  |
-| POST   | `/api/v1/auth/logout`   | none                        | 204, cookie cleared            |
-| GET    | `/api/v1/auth/me`       | none (cookie)               | 200 `{ data: user }`, else 401 |
+Medians, not averages, so one very slow change does not hide what is typical, and a metric with
+nothing to measure is `null`, not `0`. Each metric is rated against the DORA 2024 clusters
+(`shared/src/doraLevels.js`); the overall level is the weakest rated metric. The level table is in
+[docs/API.md](docs/API.md#dora-metrics).
 
-A user is `{ id, name, email, createdAt }`; the password hash is never returned. Wrong password
-and unknown email both return 401 `Invalid email or password`, so the API does not reveal which
-emails are registered.
+### Report a deployment from CI
 
-### Projects
+Add one step to any pipeline (here GitHub Actions, with the key in the `BIFROST_API_KEY` secret and
+the app URL in the `BIFROST_URL` variable). The full step, with commit time and run link, is in
+[docs/API.md](docs/API.md#reporting-deployments-from-ci), and Settings in the app generates it for
+each project.
 
-All project routes need a signed-in user, and each user only ever sees their own projects.
-Another user's project answers 404, not 403, so ids cannot be probed.
-
-| Method | Path                          | Body                                                                        | Success                   |
-| ------ | ----------------------------- | --------------------------------------------------------------------------- | ------------------------- |
-| GET    | `/api/v1/projects`            | none                                                                        | 200 `{ data: [project] }` |
-| GET    | `/api/v1/projects/overview`   | none                                                                        | 200 `{ data: [summary] }` |
-| POST   | `/api/v1/projects`            | `{ name, slug?, description?, repoUrl?, environments? }`                    | 201 `{ data: project }`   |
-| GET    | `/api/v1/projects/:projectId` | none                                                                        | 200 `{ data: project }`   |
-| PATCH  | `/api/v1/projects/:projectId` | any of the create fields or `publicBadge`; `null` clears description or URL | 200 `{ data: project }`   |
-| DELETE | `/api/v1/projects/:projectId` | none                                                                        | 204, its API keys too     |
-
-A project is `{ id, name, slug, description, repoUrl, environments, publicBadge, createdAt,
-updatedAt }`.
-A summary is one project's last 30 days in production (or its last environment):
-`{ projectId, environment, days, level, levels, metrics, constraint, deployments, series,
-lastDeployment, openIncidents }`, where `level` is `null` until the project has a deployment.
-The slug is derived from the name when it is not sent ("Checkout API" becomes `checkout-api`) and
-is unique per user (409 on the `slug` field otherwise). Environments default to
-`["staging", "production"]`.
-
-### API keys
-
-CI pipelines authenticate with a project API key instead of a cookie:
-`Authorization: Bearer bfr_...`. The full key is returned once, when it is created; the
-database only keeps its SHA-256 hash and a short prefix to recognise it by.
-
-| Method | Path                                          | Body       | Success                                    |
-| ------ | --------------------------------------------- | ---------- | ------------------------------------------ |
-| GET    | `/api/v1/projects/:projectId/api-keys`        | none       | 200 `{ data: [apiKey] }`, never the secret |
-| POST   | `/api/v1/projects/:projectId/api-keys`        | `{ name }` | 201 `{ data: { ...apiKey, key } }`         |
-| DELETE | `/api/v1/projects/:projectId/api-keys/:keyId` | none       | 200 `{ data: apiKey }`, revoked            |
-
-An API key is `{ id, name, prefix, lastUsedAt, revokedAt, createdAt }`. Revoking keeps the
-record and is safe to repeat. A revoked key, or a key whose project was deleted, gets 401.
-
-### Deployments
-
-A deployment is one release of a project to one of its environments. CI reports them with an
-API key (below); people can also record, correct or delete them from the UI.
-
-| Method | Path                                                | Body or query                                | Success                            |
-| ------ | --------------------------------------------------- | -------------------------------------------- | ---------------------------------- |
-| GET    | `/api/v1/projects/:projectId/deployments`           | `?page&limit&environment&status&from&to`     | 200 `{ data: [deployment], meta }` |
-| POST   | `/api/v1/projects/:projectId/deployments`           | same fields as ingest, `externalId` optional | 201 `{ data: deployment }`         |
-| GET    | `/api/v1/projects/:projectId/deployments/:id`       | none                                         | 200 `{ data: deployment }`         |
-| GET    | `/api/v1/projects/:projectId/deployments/:id/story` | none                                         | 200 `{ data: story }`              |
-| PATCH  | `/api/v1/projects/:projectId/deployments/:id`       | `{ status?, isHotfix? }`                     | 200 `{ data: deployment }`         |
-| DELETE | `/api/v1/projects/:projectId/deployments/:id`       | none                                         | 204                                |
-
-`meta` is `{ page, limit, total, totalPages }`. A deployment is `{ id, environment, status,
-source, externalId, commitSha, ref, url, committedAt, deployedAt, leadTimeSeconds, isHotfix,
-createdAt, updatedAt }`, where `status` is `success`, `failed` or `rolled_back`, `source` is `ci`
-or `manual`, and `leadTimeSeconds` is `deployedAt - committedAt` when the commit time is known.
-The list also gives each deployment `causedIncidents`, the number of incidents that blame it. A
-story is the deployment's trail: its commit and lead time, the incidents it caused, the hotfix
-that followed and when it recovered.
-
-### Incidents
-
-An incident is a period when users were affected in one environment. Linking it to the
-deployment that caused it is what lets Bifrost measure change fail rate and recovery time.
-
-| Method | Path                                            | Body or query                                                                                    | Success                          |
-| ------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------ | -------------------------------- |
-| GET    | `/api/v1/projects/:projectId/incidents`         | `?page&limit&status&severity&environment`                                                        | 200 `{ data: [incident], meta }` |
-| POST   | `/api/v1/projects/:projectId/incidents`         | `{ title, severity, environment, description?, startedAt?, resolvedAt?, causedByDeploymentId? }` | 201 `{ data: incident }`         |
-| GET    | `/api/v1/projects/:projectId/incidents/summary` | none                                                                                             | 200 `{ data: summary }`          |
-| GET    | `/api/v1/projects/:projectId/incidents/:id`     | none                                                                                             | 200 `{ data: incident }`         |
-| PATCH  | `/api/v1/projects/:projectId/incidents/:id`     | any create field; `resolvedAt: null` reopens, `causedByDeploymentId: null` unlinks               | 200 `{ data: incident }`         |
-| DELETE | `/api/v1/projects/:projectId/incidents/:id`     | none                                                                                             | 204                              |
-
-An incident is `{ id, title, severity, status, environment, description, startedAt, resolvedAt,
-durationSeconds, causedByDeploymentId, createdAt, updatedAt }`. There is no stored status: an
-incident is `open` until it has a `resolvedAt`, so the two can never disagree. Timeline rules
-(not in the future, not resolved before it started) are checked on the model, against the stored
-values merged with the change. A deployment can only be linked from its own project; deleting it
-keeps the incident and clears the link. The summary covers the last 30 days: per severity the
-count, how many are open, the median recovery time and how many a deployment caused, plus the
-open incidents.
-
-### DORA metrics
-
-| Method | Path                                  | Query                          | Success                 |
-| ------ | ------------------------------------- | ------------------------------ | ----------------------- |
-| GET    | `/api/v1/projects/:projectId/metrics` | `?days=30\|90&environment=...` | 200 `{ data: metrics }` |
-
-Metrics are per project and per environment, because [DORA](https://dora.dev/guides/dora-metrics/)
-measures one application at a time. `environment` defaults to `production` (or the project's last
-environment if it has no `production`). The window is `days` whole UTC days ending tonight, and
-the response also has the same metrics for the `days` before that, so the dashboard can show the
-trend. `trend` splits the window into 5-day steps (10-day steps for 90 days) with the metrics of
-each step, for the trend lines. `series` has one `{ date, deployments, failed }` entry per day for the chart, and
-`insights` lists findings (`{ id, tone, title, detail }`) from the rules in
-`server/src/modules/metrics/insights.js`, and `timeline` has one row per deployment in the window
-(whether it failed and why, its lead time and recovery time) for the dashboard's deploy strip.
-
-| Metric                          | How Bifrost measures it                                                                                                                                                   |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Deployment frequency            | Deployments in the window, and per week.                                                                                                                                  |
-| Change lead time                | Median of commit to deploy, for successful deployments that sent `committedAt`.                                                                                           |
-| Change fail rate                | Failed deployments / all deployments. A deployment failed if its status is `failed` or `rolled_back`, or an incident blames it.                                           |
-| Failed deployment recovery time | Median time to recover. With incidents: first incident start to last resolution. Without: until the next healthy deployment. Unrecovered failures are counted, not timed. |
-| Deployment rework rate          | Hotfix (unplanned) deployments / all deployments.                                                                                                                         |
-
-Medians, not averages, so one very slow change does not hide what is typical. A metric with
-nothing to measure is `null`, not `0`: "no data" and "zero" mean different things.
-
-**Performance levels.** The dashboard rates each metric against the clusters in the DORA 2024
-report. The report gives a typical value per cluster rather than exact cut-offs, so
-`shared/src/doraLevels.js` puts those values in order and joins them up, giving every number
-exactly one level:
-
-| Metric                          | Elite      | High        | Medium      | Low             |
-| ------------------------------- | ---------- | ----------- | ----------- | --------------- |
-| Deployment frequency            | daily+     | weekly+     | monthly+    | less often      |
-| Change lead time                | < 1 day    | < 1 week    | < 1 month   | 1 month or more |
-| Change fail rate                | 5% or less | 10% or less | 20% or less | above 20%       |
-| Failed deployment recovery time | < 1 hour   | < 1 day     | < 1 week    | 1 week or more  |
-
-The overall level is the weakest rated metric, shown as the one to focus on next. Rework rate is
-newer and the report gives no levels for it, so it is not rated. The dashboard's ladder and its
-"what the next level takes" line come from the same file (`nextLevelGap`).
-
-### DORA level badge
-
-| Method | Path                                 | Query              | Success       |
-| ------ | ------------------------------------ | ------------------ | ------------- |
-| GET    | `/api/v1/badges/:projectId/dora.svg` | `?environment=...` | 200 SVG image |
-
-A project's overall DORA level over the last 30 days as an SVG badge for a README, with no
-sign-in. It is opt-in: the owner switches `publicBadge` on (Settings has a toggle, a preview and
-the Markdown to copy), and any other project answers 404, the same as one that does not exist.
-The badge shows only the level, never the numbers. It has its own rate limit (120 requests per IP
-every 15 minutes), is cached for 5 minutes, and is served with
-`Cross-Origin-Resource-Policy: cross-origin` so GitHub's image proxy can load it.
-
-```markdown
-![DORA level](https://your-bifrost.example.com/api/v1/badges/<projectId>/dora.svg)
+```bash
+curl -fsS -X POST "$BIFROST_URL/api/v1/ingest/deployments" \
+  -H "Authorization: Bearer $BIFROST_API_KEY" -H "Content-Type: application/json" \
+  -d '{"externalId":"gh-'"$GITHUB_RUN_ID"'","environment":"production","status":"success","commitSha":"'"$GITHUB_SHA"'"}'
 ```
-
-`GET /api/v1/showcase` is the other public route: the demo project's last 30 days of deployments
-(time, failed, hotfix) and its level, which the front page and sign-in screen draw on the bridge.
-It is rate limited and cached for 5 minutes, and answers 404 when there is no demo account.
-
-### Reporting deployments from CI
-
-| Method | Path                         | Auth                            | Success                                                              |
-| ------ | ---------------------------- | ------------------------------- | -------------------------------------------------------------------- |
-| POST   | `/api/v1/ingest/deployments` | `Authorization: Bearer bfr_...` | 201 the first time; 200 on a retry, with `Idempotent-Replayed: true` |
-
-Body: `{ externalId, environment, status, commitSha?, ref?, url?, committedAt?, deployedAt?,
-isHotfix? }`. Times are ISO 8601 with a time zone. `deployedAt` defaults to now.
-
-**Retries are safe.** `externalId` is unique per project, enforced by a unique index, so a
-pipeline can resend the same report as often as it likes and it is stored once. The server
-inserts first and lets the index reject duplicates, rather than checking first and inserting
-after, which two simultaneous retries could both pass.
-
-A GitHub Actions step that reports a production deploy (store the key as the `BIFROST_API_KEY`
-secret and the app URL as the `BIFROST_URL` variable):
-
-```yaml
-- name: Report deployment to Bifrost
-  if: always()
-  env:
-    BIFROST_API_KEY: ${{ secrets.BIFROST_API_KEY }}
-    STATUS: ${{ job.status == 'success' && 'success' || 'failed' }}
-  run: |
-    jq -n \
-      --arg externalId "gh-${{ github.run_id }}-${{ github.run_attempt }}" \
-      --arg status "$STATUS" \
-      --arg commitSha "${{ github.sha }}" \
-      --arg ref "${{ github.ref_name }}" \
-      --arg url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
-      --arg committedAt "${{ github.event.head_commit.timestamp }}" \
-      '{externalId: $externalId, environment: "production", status: $status, commitSha: $commitSha,
-        ref: $ref, url: $url} + (if $committedAt == "" then {} else {committedAt: $committedAt} end)' |
-    curl -fsS -X POST "${{ vars.BIFROST_URL }}/api/v1/ingest/deployments" \
-      -H "Authorization: Bearer $BIFROST_API_KEY" \
-      -H "Content-Type: application/json" \
-      --data-binary @-
-```
-
-The ingest endpoint allows 300 reports per API key every 15 minutes. It counts per key, not per
-IP, because CI runners share IP addresses.
-
-Every error has the same shape, so the client handles them in one place:
-
-```json
-{
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Invalid request",
-    "details": [{ "location": "body", "path": "name", "message": "Required" }],
-    "requestId": "6b1e20e1-4e07-4814-af2f-250b46cf07cf"
-  }
-}
-```
-
-The `requestId` is also sent as the `X-Request-Id` header and appears in the server log line for
-that request.
 
 ## Deployment
 
@@ -532,50 +390,69 @@ widths and an accessibility scan. Details, what that pass found and the bug log 
 - **A CI retry never updates a deployment.** Resending an `externalId` returns the first record
   unchanged; corrections (for example marking a rollback) are made from the UI.
 
+## Built with Code0
+
+I used Frigga's [Code0](https://marketplace.visualstudio.com/items?itemName=frigga.code0) VS Code
+extension for five real pieces of work, from reading the codebase to building and shipping the
+login and the metrics dashboard. **[docs/CODE0.md](docs/CODE0.md)** records, for each one, what I
+asked, what Code0 produced, what I checked and how, and what I corrected or rejected.
+
+| #   | Task                                           | Code0 feature                          | Outcome                                                                                                            |
+| --- | ---------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 1   | Understand how a request moves through the API | Chat                                   | Correct walkthrough, three gaps filled. No code change.                                                            |
+| 2   | Build sign-up and login                        | Chat, feature plan, Tasks              | Four plan corrections; Prettier fixes. [PR #19](https://github.com/RahulGarg-1929/bifrost/pull/19)                 |
+| 3   | Understand the DORA metrics code               | Functions, Graph, Chat                 | Three edge cases found and documented. [PR #22](https://github.com/RahulGarg-1929/bifrost/pull/22)                 |
+| 4   | Build the metrics dashboard                    | Chat, feature plan, Tasks, PR Reviewer | Two plan corrections; stray files removed; layout fix. [PR #25](https://github.com/RahulGarg-1929/bifrost/pull/25) |
+| 5   | Polish login, commit and push                  | Git Tree, Chat                         | Shipped from Git Tree. [PR #26](https://github.com/RahulGarg-1929/bifrost/pull/26)                                 |
+
 ## AI-assisted development
 
-- **Code0:** I built the login and the metrics dashboard with Frigga's Code0 VS Code extension,
-  and used it to study the request flow and the metrics code. What I asked, what I verified and
-  what I changed is documented in [docs/CODE0.md](docs/CODE0.md). Claude drafted the wording of
-  that page from notes taken during my sessions, and I reviewed it.
-- **Claude Code (Anthropic):** wrote the project scaffold (tooling, server core, client shell,
-  Docker and CI), the whole API, the projects, deployments, incidents and settings pages with the
-  shared UI kit, the deployment setup, and later polish (the front page, performance levels,
-  caching, the demo account guard and the README badge), and the redesign: the "night bridge" theme
-  and logo, the Low-to-Elite level rulers and the "What stands out" insights, then a second design
-  pass: the sidebar, the UI kit's tooltips, toasts and skeletons, the projects overview, the
-  dashboard's gauge, focus panel and trend lines, the deployments and incidents timelines, the
-  settings page layout and the split sign-in screen (which wraps the Code0-built form without
-  changing it), and a design critique pass: the gauge, rulers and charts lit only where a colour
-  means something, a compact row of metric cards, plain environment labels instead of chips,
-  denser tables, a quieter delete button and a README badge in the app's colours. Each change went
-  through a pull request with CI, and those commits carry a `Co-Authored-By: Claude` trailer, so
-  `git log` shows exactly who wrote what. For the redesign it also made small edits to the
-  Code0-built dashboard and login files, each in its own commit: colour class names moved to theme
-  tokens, one `days` prop, the line that places the insights panel, a wrapper so the chart's
-  screen-reader table stays hidden, in the second pass the classes that style the 30/90-day
-  switch plus one `trend` prop, and in the critique pass class names only (the toolbar labels,
-  the metric cards' size and grid, and the chart's gridlines and bar spacing). Their logic is
-  unchanged.
-- **Option 3 redesign (Claude Code):** after I asked for a design taken from real products, Claude
-  rebuilt the look and the flows: the aurora theme (Unbounded and Instrument Sans) with level
-  colours that carry meaning, a top bar instead of the sidebar, a dashboard that explains its
-  numbers (the finding headline, the level ladder, the explore panel with its target band and
-  deploy strip), deployment change stories, incidents at a glance, a five-step first run, a
-  denser projects list and the front page's bridge of real deployments, with motion that respects
-  reduced-motion settings. The Code0-built dashboard got one more class-and-props commit
-  (`d820161`): its wrapper became a flex column so the panels can be ordered, it passes the
-  existing `previous` and new `timeline` values down, and the chart card got `order-3`. Its logic
-  is unchanged. The metric cards are not clickable (that would change Code0 logic), so the
-  explore panel has its own metric tabs, and the Code0 sign-in form is unchanged.
-- **Ultraviolet pass (Claude Code):** from screen recordings and images I collected, Claude made
-  mock-ups of scroll flows and colour schemes, and built the two I picked: project cards that stack
-  as you scroll, each with a dial of its deployments, and a dashboard whose dial stays pinned beside
-  the metrics and follows the one you read. It also added the Ultraviolet colours, the glowing
-  footer, glossy pills and pointer effects on buttons, all off under reduced motion. The
-  Code0-built dashboard got one layout-only commit that wraps its sections in the dial layout. Its
-  logic is unchanged.
+I used two AI tools, and the history says which one wrote what: every commit Claude wrote carries a
+`Co-Authored-By: Claude` trailer, and each change went through a pull request with CI.
+
+**Code0 (Frigga):** I built the login and the metrics dashboard with Code0 and used it to study the
+request flow and the metrics code (above). Claude drafted the wording of
+[docs/CODE0.md](docs/CODE0.md) from notes taken during my sessions, and I reviewed it.
+
+**Claude Code (Anthropic)** wrote:
+
+- **The foundation:** the project scaffold (tooling, server core, client shell, Docker and CI), the
+  whole API, and the deployment setup.
+- **The other pages:** projects, deployments, incidents and settings, with the shared UI kit.
+- **Polish:** the front page, performance levels, caching, the demo account guard and the README
+  badge.
+- **Four design passes**, each from my direction and picks:
+  1. The "night bridge" theme and logo, the Low-to-Elite level rulers and the "What stands out"
+     insights; then the sidebar, tooltips, toasts and skeletons, the projects overview, the
+     dashboard's gauge, focus panel and trend lines, the deployments and incidents timelines, the
+     settings layout and the split sign-in screen (which wraps the Code0-built form without
+     changing it).
+  2. A design critique pass: colour only where it means something, a compact row of metric cards,
+     plain environment labels, denser tables, a quieter delete button and a badge in the app's
+     colours.
+  3. The Option 3 redesign, from real products I asked it to study: the aurora theme, a top bar,
+     a dashboard that explains its numbers (finding headline, level ladder, explore panel),
+     deployment change stories, incidents at a glance, the five-step first run, a denser projects
+     list and the front page's bridge of real deployments, with motion that respects
+     reduced-motion settings.
+  4. The Ultraviolet pass, from screen recordings and images I collected: Claude mocked up scroll
+     flows and colour schemes, and built the ones I picked: stacking project cards with a dial of
+     their deployments, a dashboard dial pinned beside the metrics, the Ultraviolet colours, the
+     glowing footer, glossy pills and pointer effects (all off under reduced motion), and the
+     scroll-driven front page.
+- **This README's layout,** the demo GIF and the social preview image.
+
+**Edits to the Code0-built files.** For the redesigns Claude also touched the Code0-built dashboard
+and login files, each time in its own commit and without changing their logic: colour class names
+moved to theme tokens, one `days` prop, the line that places the insights panel, a wrapper that
+keeps the chart's screen-reader table hidden, the classes of the 30/90-day switch and one `trend`
+prop, class names in the critique pass (toolbar labels, metric card size and grid, chart gridlines
+and bar spacing), a layout commit (`d820161`) that makes the dashboard a flex column, passes the
+existing `previous` and new `timeline` values down and orders the chart card, and a layout-only
+commit that wraps its sections in the dial layout. The metric cards are not clickable (that would
+change Code0 logic), so the explore panel has its own metric tabs, and the Code0 sign-in form is
+unchanged.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © Rahul Garg
