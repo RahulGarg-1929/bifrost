@@ -3,16 +3,22 @@ import { DEMO_ACCOUNT, DORA_LEVEL_LABELS } from '@bifrost/shared';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useLogin, useMe } from '../../api/auth.js';
 import { BrandMark } from '../../components/BrandMark.jsx';
-import { BridgeHero } from './BridgeHero.jsx';
-import { Alert, Button } from '../../components/ui/index.js';
+import { useRef } from 'react';
+import { useShowcase } from '../../api/showcase.js';
+import { useScrollVar } from '../../lib/useScrollVar.js';
 import {
-  LEVEL_SUMMARIES,
-  METRIC_GROUPS,
-  PIPELINE_STEP,
-  PROOF_POINTS,
-  REPO_URL,
-  STEPS,
-} from './content.js';
+  Em,
+  Faq,
+  HeroDial,
+  HowItWorks,
+  Kicker,
+  LiveFeed,
+  Manifesto,
+  MetricStory,
+  StatCards,
+} from './sections.jsx';
+import { Alert, Button } from '../../components/ui/index.js';
+import { LEVEL_SUMMARIES, PROOF_POINTS, REPO_URL } from './content.js';
 
 // Low to Elite, left to right: the same order and colours as the brand mark.
 const SCALE = [
@@ -31,6 +37,9 @@ export function HomePage() {
   const me = useMe();
   const login = useLogin();
   const navigate = useNavigate();
+  const showcase = useShowcase().data;
+  const heroRef = useRef(null);
+  useScrollVar(heroRef, { mode: 'pass' });
 
   // Once this page has started its own demo login, its onSuccess decides where to go.
   if (me.data && login.isIdle) return <Navigate to="/projects" replace />;
@@ -47,223 +56,224 @@ export function HomePage() {
     <div className="min-h-screen overflow-x-clip">
       <title>Bifrost: DORA metrics from your CI pipeline</title>
 
-      <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-        <Link to="/" className="flex items-center gap-2.5 font-display font-bold tracking-tight">
-          <BrandMark className="h-7 w-7" />
-          Bifrost
-        </Link>
-        <nav aria-label="Main" className="flex items-center gap-1 text-sm sm:gap-2">
-          <a
-            href={REPO_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="hidden rounded-md px-3 py-1.5 text-fg-muted hover:text-fg sm:block"
-          >
-            GitHub
-          </a>
-          <Link to="/login" className="rounded-md px-3 py-1.5 text-fg-muted hover:text-fg">
-            Log in
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-line/40 bg-canvas/60 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+          <Link to="/" className="flex items-center gap-2.5 font-display font-bold tracking-tight">
+            <BrandMark className="h-7 w-7" />
+            Bifrost
           </Link>
-          <Link
-            to="/register"
-            className="rounded-md bg-primary px-3 py-1.5 font-medium text-canvas hover:bg-primary-hover"
-          >
-            Sign up
-          </Link>
-        </nav>
+          <nav aria-label="Main" className="flex items-center gap-1 text-sm sm:gap-2">
+            <a
+              href="#how-heading"
+              className="hidden rounded-md px-3 py-1.5 text-fg-muted hover:text-fg md:block"
+            >
+              How it works
+            </a>
+            <a
+              href="#metrics-heading"
+              className="hidden rounded-md px-3 py-1.5 text-fg-muted hover:text-fg md:block"
+            >
+              Metrics
+            </a>
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="hidden rounded-md px-3 py-1.5 text-fg-muted hover:text-fg sm:block"
+            >
+              GitHub
+            </a>
+            <Link to="/login" className="rounded-full px-3 py-1.5 text-fg-muted hover:text-fg">
+              Log in
+            </Link>
+            <Link
+              to="/register"
+              className="rounded-full bg-primary px-4 py-1.5 font-medium text-canvas hover:bg-primary-hover"
+            >
+              Sign up
+            </Link>
+          </nav>
+        </div>
       </header>
 
       <main id="main">
-        {/* Hero: the promise, the way in, and the bridge drawn from the demo's real data. */}
-        <section className="relative mx-auto max-w-6xl px-4 pt-14 pb-12 text-center lg:pt-20">
+        {/* Hero: the promise, the way in, and the dial of the demo's real deployments, all on
+            the first screen. The dial cycles through its views on its own and drifts away as
+            you scroll. */}
+        <section
+          ref={heroRef}
+          className="relative isolate flex min-h-svh flex-col justify-end overflow-hidden px-4 pt-20 pb-10 sm:px-6 lg:pb-14"
+        >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-20 left-1/2 -z-10 h-[30rem] w-screen -translate-x-1/2 bg-aurora opacity-80"
+            className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(55%_50%_at_72%_45%,color-mix(in_oklch,var(--color-accent)_22%,transparent),transparent_70%),radial-gradient(40%_40%_at_95%_95%,color-mix(in_oklch,var(--color-level-elite)_9%,transparent),transparent_70%)]"
           />
-          <p className="mx-auto mb-5 flex w-fit items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1 text-xs text-fg-secondary">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-ok" />
-            Live demo · two projects · 180 days of history
-          </p>
-          <h1 className="mx-auto max-w-4xl text-[2.6rem] leading-[1.02] font-extrabold text-balance sm:text-[4.2rem]">
-            Every deploy{' '}
-            <span className="bg-gradient-to-r from-level-medium to-level-high bg-clip-text text-transparent">
-              crosses
-            </span>{' '}
-            <span className="bg-gradient-to-r from-level-high via-level-elite to-level-elite bg-clip-text text-transparent">
-              the bridge.
-            </span>
-          </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-lg text-pretty text-fg-muted">
-            Bifrost turns the deployments your CI already makes into the five DORA metrics, rates
-            them Elite to Low against the industry benchmarks, and tells you the one to fix next.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Button
-              onClick={exploreDemo}
-              isLoading={login.isPending}
-              className="h-11 rounded-full px-6"
+          <div className="mx-auto aspect-square w-full max-w-[22rem] lg:absolute lg:top-[52%] lg:right-[1vw] lg:h-[min(80vh,56vw)] lg:w-auto lg:max-w-none lg:-translate-y-1/2">
+            <div
+              style={{
+                transform:
+                  'translateY(calc((var(--p, 0.5) - 0.5) * 24vh)) rotate(calc((var(--p, 0.5) - 0.5) * 12deg))',
+              }}
+              className="size-full will-change-transform"
             >
-              Explore the live demo
-            </Button>
-            <Link
-              to="/register"
-              className="flex h-11 items-center rounded-full border border-line-strong px-6 text-sm font-medium text-fg-secondary hover:bg-muted hover:text-fg"
-            >
-              Create an account
-            </Link>
-          </div>
-          <p className="mt-3 text-sm text-fg-subtle">No sign-up needed for the demo.</p>
-          {login.error && (
-            <Alert
-              tone="error"
-              title="Could not open the demo"
-              className="mx-auto mt-4 max-w-md text-left"
-            >
-              {login.error.message}
-            </Alert>
-          )}
-          <div className="mt-12 text-left">
-            <BridgeHero />
-          </div>
-        </section>
-
-        {/* The one CI step it takes. */}
-        <section aria-labelledby="step-heading" className="mx-auto max-w-6xl px-4 pb-16">
-          <div className="grid items-center gap-8 lg:grid-cols-[1fr_1.3fr]">
-            <div>
-              <h2 id="step-heading" className="text-2xl font-bold">
-                One step in your pipeline
-              </h2>
-              <p className="mt-3 text-fg-muted">
-                Add it at the end of the job that deploys. Each run reports one deployment, with its
-                commit time, so lead time is measured for you. A retried run never counts twice.
-              </p>
+              <HeroDial showcase={showcase} />
             </div>
-            <figure className="overflow-hidden rounded-2xl border border-line bg-code">
-              <figcaption className="flex items-center justify-between border-b border-line px-4 py-2.5 font-mono text-xs text-fg-subtle">
-                <span>.github/workflows/deploy.yml</span>
-              </figcaption>
-              <pre
-                aria-label="The pipeline step"
-                tabIndex={0}
-                className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-fg-secondary sm:text-[13px]"
-              >
-                <code>{PIPELINE_STEP}</code>
-              </pre>
-            </figure>
+          </div>
+
+          <div className="relative mx-auto w-full max-w-7xl">
+            <div className="lg:max-w-[min(48rem,58vw)]">
+              <p className="mb-6 flex w-fit animate-fade-up items-center gap-2 rounded-full border border-line bg-surface/70 py-1 pr-3 pl-1.5 text-xs text-fg-secondary backdrop-blur">
+                <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-white">
+                  LIVE
+                </span>
+                {showcase
+                  ? `${showcase.total} real deployments from the demo, last ${showcase.days} days`
+                  : 'Live demo · two projects · 180 days of history'}
+              </p>
+              <h1 className="font-display text-[clamp(2.9rem,6.2vw,6.25rem)] leading-[0.95] font-semibold tracking-[-0.035em]">
+                <span className="block overflow-hidden pb-[0.06em]">
+                  <span className="block animate-rise">Every deploy</span>
+                </span>{' '}
+                <span className="block overflow-hidden pb-[0.12em]">
+                  <span className="block animate-rise [animation-delay:120ms]">
+                    crosses the <Em>bridge.</Em>
+                  </span>
+                </span>
+              </h1>
+              <div className="mt-7 flex flex-wrap items-end gap-x-8 gap-y-5">
+                <p className="max-w-sm animate-fade-up text-[15px] text-pretty text-fg-muted [animation-delay:500ms]">
+                  Bifrost turns the deployments your CI already makes into the five DORA metrics,
+                  rates them Elite to Low against the industry benchmarks, and tells you the one to
+                  fix next.
+                </p>
+                <div className="flex animate-fade-up flex-wrap items-center gap-3 [animation-delay:650ms]">
+                  <Button
+                    onClick={exploreDemo}
+                    isLoading={login.isPending}
+                    className="h-11 rounded-full px-6"
+                  >
+                    Explore the live demo
+                  </Button>
+                  <Link
+                    to="/register"
+                    className="flex h-11 items-center rounded-full border border-line-strong px-6 text-sm font-medium text-fg-secondary hover:bg-muted hover:text-fg"
+                  >
+                    Create an account
+                  </Link>
+                </div>
+              </div>
+              <p className="mt-3 text-sm text-fg-subtle">No sign-up needed for the demo.</p>
+              {login.error && (
+                <Alert tone="error" title="Could not open the demo" className="mt-4 max-w-md">
+                  {login.error.message}
+                </Alert>
+              )}
+            </div>
+            <div className="absolute right-0 bottom-0 hidden animate-fade-up [animation-delay:900ms] xl:block">
+              <LiveFeed showcase={showcase} />
+            </div>
           </div>
         </section>
 
-        {/* A real screenshot of the demo dashboard. Width and height stop the layout jumping
-            while it loads; lazy loading keeps it off the critical path on phones. */}
-        <div className="mx-auto max-w-6xl px-4">
-          <figure className="overflow-hidden rounded-xl border border-line-strong shadow-raised">
-            <img
-              src="/dashboard-preview.webp"
-              width="1600"
-              height="1000"
-              loading="lazy"
-              decoding="async"
-              alt="The Storefront Web dashboard in the demo: a Medium DORA level on the Low-to-Elite ladder, the headline finding, the five metric cards, and the explore panel for change fail rate."
-              className="h-auto w-full"
-            />
-          </figure>
-        </div>
+        {/* The demo's numbers, counting up. */}
+        <section
+          aria-labelledby="stats-heading"
+          className="mx-auto max-w-7xl px-4 pt-28 pb-24 sm:px-6"
+        >
+          <Kicker className="justify-center">
+            {showcase ? `${showcase.name} · last ${showcase.days} days` : 'The live demo'}
+          </Kicker>
+          <h2
+            id="stats-heading"
+            className="mx-auto mt-4 max-w-4xl text-center font-display text-[clamp(2rem,4.6vw,4rem)] leading-none font-semibold tracking-tight"
+          >
+            Delivery you can <Em>measure,</Em> not guess.
+          </h2>
+          <p className="mx-auto mt-4 mb-14 max-w-xl text-center text-pretty text-fg-muted">
+            The numbers elite teams watch, worked out from real deployments and rated against the
+            DORA cut-offs.
+          </p>
+          <StatCards showcase={showcase} />
+        </section>
 
-        <section aria-labelledby="scale-heading" className="mx-auto max-w-6xl px-4 pt-20">
+        <Manifesto showcase={showcase} />
+        <HowItWorks showcase={showcase} />
+        <MetricStory showcase={showcase} />
+
+        <section aria-labelledby="scale-heading" className="mx-auto max-w-6xl px-4 pt-28">
           <div className="grid gap-10 lg:grid-cols-[1fr_1.6fr]">
             <div>
-              <h2 id="scale-heading" className="text-2xl font-bold">
-                Rated on the bridge from Low to Elite
+              <Kicker>The scale</Kicker>
+              <h2
+                id="scale-heading"
+                className="mt-3 font-display text-[clamp(1.75rem,3.4vw,2.9rem)] leading-[1.02] font-semibold tracking-tight"
+              >
+                Rated from Low to <Em>Elite</Em>
               </h2>
-              <p className="mt-3 text-fg-muted">
+              <p className="mt-4 text-fg-muted">
                 Each metric is placed against the cut-offs in the 2024 DORA report. Your overall
                 level is your weakest metric, because delivery is only as fast and as safe as its
-                slowest part. The four colours of the scale are the rainbow&apos;s own order, and
-                the bridge in the logo.
+                slowest part.
               </p>
             </div>
-            <ol aria-label="DORA levels, lowest first" className="grid gap-px sm:grid-cols-4">
+            <ol aria-label="DORA levels, lowest first" className="grid gap-3 sm:grid-cols-4">
               {SCALE.map(({ level, swatch }) => (
-                <li key={level} className="flex flex-col">
-                  <span aria-hidden="true" className={`h-1.5 ${swatch}`} />
-                  <span className="mt-3 font-semibold">{DORA_LEVEL_LABELS[level]}</span>
-                  <span className="mt-1 pr-4 text-sm text-fg-muted">{LEVEL_SUMMARIES[level]}</span>
+                <li
+                  key={level}
+                  className="flex flex-col rounded-2xl border border-line bg-surface p-4 transition duration-300 hover:-translate-y-1 hover:border-accent/50"
+                >
+                  <span aria-hidden="true" className={`h-1.5 rounded-full ${swatch}`} />
+                  <span className="mt-4 font-display font-semibold">
+                    {DORA_LEVEL_LABELS[level]}
+                  </span>
+                  <span className="mt-1 text-sm text-fg-muted">{LEVEL_SUMMARIES[level]}</span>
                 </li>
               ))}
             </ol>
           </div>
         </section>
 
-        <section aria-labelledby="how-heading" className="mx-auto max-w-6xl px-4 pt-20">
-          <h2 id="how-heading" className="text-2xl font-bold">
-            How it works
+        <section aria-labelledby="proof-heading" className="mx-auto max-w-6xl px-4 pt-28">
+          <Kicker>Under the hood</Kicker>
+          <h2
+            id="proof-heading"
+            className="mt-3 font-display text-[clamp(1.75rem,3.4vw,2.9rem)] leading-[1.02] font-semibold tracking-tight"
+          >
+            Built like <Em>production</Em> software
           </h2>
-          <ol className="mt-8 grid gap-8 md:grid-cols-3">
-            {STEPS.map((step, index) => (
-              <li key={step.title} className="border-t border-line-strong pt-4">
-                <h3 className="font-semibold">
-                  <span className="mr-2 font-mono text-sm text-fg-subtle">{index + 1}</span>
-                  {step.title}
-                </h3>
-                <p className="mt-2 text-sm text-fg-muted">{step.body}</p>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        <section aria-labelledby="metrics-heading" className="mx-auto max-w-6xl px-4 pt-20">
-          <h2 id="metrics-heading" className="text-2xl font-bold">
-            The five DORA metrics
-          </h2>
-          <p className="mt-3 max-w-2xl text-fg-muted">
-            DORA&apos;s research found that speed and stability go together. Three metrics measure
-            throughput, two measure instability, and Bifrost tracks all five.
-          </p>
-          <div className="mt-8 grid gap-10 md:grid-cols-[3fr_2fr]">
-            {METRIC_GROUPS.map((group) => (
-              <div key={group.name}>
-                <h3 className="text-sm font-medium text-fg-subtle">{group.name}</h3>
-                <dl className="mt-3 divide-y divide-line border-y border-line">
-                  {group.metrics.map((metric) => (
-                    <div key={metric.name} className="grid gap-1 py-3 sm:grid-cols-[14rem_1fr]">
-                      <dt className="font-medium">{metric.name}</dt>
-                      <dd className="text-sm text-fg-muted sm:pt-0.5">{metric.body}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section aria-labelledby="proof-heading" className="mx-auto max-w-6xl px-4 py-20">
-          <h2 id="proof-heading" className="text-2xl font-bold">
-            Built like production software
-          </h2>
-          <ul className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {PROOF_POINTS.map((point) => (
-              <li key={point.title} className="border-t border-line-strong pt-4">
+              <li key={point.title} className="rounded-2xl border border-line bg-surface p-5">
                 <h3 className="font-semibold">{point.title}</h3>
                 <p className="mt-2 text-sm text-fg-muted">{point.body}</p>
               </li>
             ))}
           </ul>
-          <div className="mt-16 flex flex-col items-start gap-4 rounded-lg border border-line bg-surface p-6 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-lg font-semibold">Look around with real-looking data.</p>
-              <p className="mt-1 text-sm text-fg-muted">
-                The demo account is shared, so deleting and renaming are switched off there.
-              </p>
-            </div>
-            <Button onClick={exploreDemo} isLoading={login.isPending} className="h-10 px-5">
-              Open the demo
-            </Button>
-          </div>
+        </section>
+
+        <Faq />
+
+        <section aria-labelledby="cta-heading" className="px-4 pb-10 text-center">
+          <h2
+            id="cta-heading"
+            className="font-display text-[clamp(2rem,4.6vw,4rem)] leading-none font-semibold tracking-tight"
+          >
+            See your own <Em>bridge.</Em>
+          </h2>
+          <p className="mx-auto mt-4 max-w-md text-fg-muted">
+            The demo account is shared, so deleting and renaming are switched off there.
+          </p>
+          <Button
+            onClick={exploreDemo}
+            isLoading={login.isPending}
+            className="mt-7 h-11 rounded-full px-6"
+          >
+            Open the demo
+          </Button>
         </section>
       </main>
 
-      <SiteFooter />
+      <SiteFooter wordmark />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 @import '@fontsource-variable/unbounded';
 @import '@fontsource-variable/instrument-sans';
 @import '@fontsource-variable/jetbrains-mono';
+@import '@fontsource/instrument-serif/400-italic.css';
 
 /*
  * Bifrost's theme: "ultraviolet".
@@ -25,6 +26,7 @@
 @theme {
   --font-display: 'Unbounded Variable', 'Instrument Sans Variable', ui-sans-serif, sans-serif;
   --font-sans: 'Instrument Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Surfaces, darkest first. */
@@ -337,5 +339,29 @@
       transform: translate(calc(var(--dx, 0) * 0.35px), calc(var(--dy, 0) * 0.35px))
         scale(1.35, 1.2);
     }
+  }
+}
+
+/* A row sliding into a live feed from above. */
+@theme {
+  --animate-feed-in: feed-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-rise: rise 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-fade-up: fade-up 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes feed-in {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(105%);
+  }
+}
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
   }
 }

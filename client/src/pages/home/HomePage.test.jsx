@@ -40,8 +40,9 @@ describe('Home page', () => {
     await waitFor(() => expect(screen.getByText('Explore the live demo')).toBeInTheDocument());
   });
 
-  it("draws the demo's real deployments on the bridge", async () => {
+  it("puts the demo's real deployments on the dial and its numbers on the cards", async () => {
     signedOut();
+    const HOUR = 3600;
     server.use(
       http.get('*/api/v1/showcase', () =>
         HttpResponse.json({
@@ -52,11 +53,19 @@ describe('Home page', () => {
             days: 30,
             level: 'medium',
             failed: 1,
-            total: 3,
+            total: 4,
+            metrics: {
+              deploymentFrequency: { total: 4, perWeek: 0.9 },
+              changeLeadTime: { medianSeconds: 6 * HOUR, sampleSize: 4 },
+              changeFailRate: { rate: 0.25, failed: 1, total: 4 },
+              failedDeploymentRecoveryTime: { medianSeconds: HOUR, recovered: 1, unresolved: 0 },
+              deploymentReworkRate: { rate: 0.25, rework: 1, total: 4 },
+            },
             deployments: [
               { deployedAt: '2026-12-01T10:00:00Z', failed: false, isHotfix: false },
               { deployedAt: '2026-12-05T10:00:00Z', failed: true, isHotfix: false },
               { deployedAt: '2026-12-05T12:00:00Z', failed: false, isHotfix: true },
+              { deployedAt: '2026-12-06T12:00:00Z', failed: false, isHotfix: false },
             ],
           },
         }),
@@ -64,11 +73,34 @@ describe('Home page', () => {
     );
     renderWithProviders(<App />, { route: '/' });
 
-    const bridge = await screen.findByRole('img', {
-      name: '3 deployments of Storefront Web drawn as dots on an arc, 1 of them failed',
+    expect(
+      await screen.findByText('4 real deployments from the demo, last 30 days'),
+    ).toBeInTheDocument();
+    // The hero dial opens on failures: one tick per deployment, the fail rate in the middle.
+    const dials = screen.getAllByRole('img', { name: /4 deployments/ });
+    expect(dials[0].querySelectorAll('[data-tick]')).toHaveLength(4);
+    expect(within(dials[0]).getByText('25.0%')).toBeInTheDocument();
+    // The weakest metric is the card that says so.
+    expect(
+      screen.getByText(/1 of 4 deployments failed\. This is the one to fix\./),
+    ).toBeInTheDocument();
+    // The manifesto works out "one in four" from the same numbers.
+    expect(screen.getByText('four')).toBeInTheDocument();
+  });
+
+  it('opens one question at a time', async () => {
+    signedOut();
+    const user = userEvent.setup();
+    renderWithProviders(<App />, { route: '/' });
+
+    const first = await screen.findByRole('button', {
+      name: 'What counts as a failed deployment?',
     });
-    expect(bridge.querySelectorAll('circle')).toHaveLength(3);
-    expect(screen.getByText('1 of 3 failed')).toBeInTheDocument();
+    const second = screen.getByRole('button', { name: 'Do I need to change my pipeline?' });
+    expect(first).toHaveAttribute('aria-expanded', 'true');
+    await user.click(second);
+    expect(second).toHaveAttribute('aria-expanded', 'true');
+    expect(first).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('shows the DORA levels lowest first, with what each one takes', async () => {

@@ -25,8 +25,9 @@ export const showcaseRouter = Router();
 
 /**
  * GET /api/v1/showcase
- * The demo's Storefront Web over the last 30 days in production: its level, and each
- * deployment as { deployedAt, failed, isHotfix }, oldest first. 404 until the demo is seeded.
+ * The demo's Storefront Web over the last 30 days in production: its level, its five metrics,
+ * and each deployment as { deployedAt, failed, isHotfix, leadSeconds, recoverySeconds },
+ * oldest first. 404 until the demo is seeded.
  */
 showcaseRouter.get('/', showcaseRateLimiter, async (_req, res) => {
   const owner = await User.findOne({ email: DEMO_ACCOUNT.email }).select('_id');
@@ -47,10 +48,13 @@ showcaseRouter.get('/', showcaseRateLimiter, async (_req, res) => {
       level: total > 0 ? doraProfile(metrics).overall : null,
       failed: metrics.changeFailRate.failed,
       total,
+      metrics,
       deployments: timeline.map((d) => ({
         deployedAt: d.deployedAt,
         failed: d.failed,
         isHotfix: d.isHotfix,
+        leadSeconds: d.leadSeconds,
+        recoverySeconds: d.recoverySeconds,
       })),
     },
   });
