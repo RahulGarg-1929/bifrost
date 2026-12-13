@@ -5,6 +5,10 @@ node_modules/
 dist/
 coverage/
 
+# Playwright output
+test-results/
+playwright-report/
+
 # Environment files (only .env.example is committed)
 .env
 .env.*

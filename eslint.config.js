@@ -31,6 +31,12 @@ export default defineConfig([
     languageOptions: { globals: globals.node },
   },
 
+  // Playwright tests run in Node, and the callbacks they hand to page.evaluate run in the page.
+  {
+    files: ['e2e/**/*.js'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
+
   // React code in the browser.
   {
     files: ['client/**/*.{js,jsx}'],
